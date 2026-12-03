@@ -41,8 +41,31 @@ export async function getWoodpayDataPlans(network: string): Promise<WoodpayDataP
   const n = clean(network).toLowerCase();
   if (!NET_LABEL[n]) throw new Error("Choose a supported network: MTN, Airtel, Glo or 9mobile.");
   const body = await catalogue("plans", { network: n });
-  return (body.plans || []).map((p: any) => ({ id: clean(p.plan_id), networkId: n, network: NET_LABEL[n], name: clean(p.size), price: Number(p.price), validity: clean(p.validity), planType: clean(p.type) }))
+  const all: WoodpayDataPlan[] = (body.plans || []).map((p: any) => ({ id: clean(p.plan_id), networkId: n, network: NET_LABEL[n], name: clean(p.size), price: Number(p.price), validity: clean(p.validity), planType: clean(p.type) }))
     .filter((p: WoodpayDataPlan) => p.id && p.name && Number.isFinite(p.price) && p.price > 0);
+  // WoodPay's catalogue still lists plans its upstream has switched off. Hide plans (or whole plan types) that
+  // WoodPay rejected as "not available" / "disabled" in the last few hours so customers are not charged and refunded.
+  const bad = await recentlyRejectedDataPlans(n);
+  const shown = all.filter((p) => !bad.ids.has(p.id) && !bad.reasons.some((r) => p.planType && r.includes(NET_LABEL[n].toLowerCase() + " " + p.planType.toLowerCase() + " is not available")));
+  return shown.length ? shown : all; // never leave the customer with an empty list because of stale failures
+}
+const REJECTED_PLAN_WINDOW_MS = 6 * 3600 * 1000;
+async function recentlyRejectedDataPlans(network: string): Promise<{ ids: Set<string>; reasons: string[] }> {
+  const ids = new Set<string>();
+  const reasons: string[] = [];
+  try {
+    const since = new Date(Date.now() - REJECTED_PLAN_WINDOW_MS).toISOString();
+    const { data } = await createAdminClient().from("provider_transactions").select("request_data,provider_status")
+      .eq("provider", "woodpay").eq("service_id", "data").eq("status", "failed").gte("created_at", since)
+      .or("provider_status.ilike.*not available*,provider_status.ilike.*disabled*").limit(200);
+    for (const r of data || []) {
+      const rd: any = r.request_data || {};
+      if (clean(rd.network).toLowerCase() !== network) continue;
+      if (clean(rd.plan)) ids.add(clean(rd.plan));
+      reasons.push(clean(r.provider_status).toLowerCase());
+    }
+  } catch (e) { console.error("[woodpay] could not read recently rejected plans", e instanceof Error ? e.message : e); }
+  return { ids, reasons };
 }
 export async function getWoodpayCablePlans(provider: string) {
   const body = await catalogue("cable_plans", { provider });
@@ -260,7 +283,7 @@ export async function fulfillOrder(orderId: string) {
     product.kind === "data" ? { network: product.network, plan_id: product.plan, phone: product.phone, reference: rid } :
     product.kind === "pin" ? { network: product.network, plan_id: product.plan, quantity: product.quantity, reference: rid } :
     product.kind === "isp" ? { provider: product.provider, plan_id: product.plan, account_id: product.accountId, reference: rid } :
-    product.kind === "exam" ? { exam: product.exam, quantity: product.quantity, reference: rid } :
+    product.kind === "exam" ? { exam: product.exam, quantity: product.quantity, phone: product.phone, reference: rid } :
     product.kind === "cable" ? { provider: product.provider, plan_id: product.plan, smartcard: product.smartcard, phone: product.phone, reference: rid } :
     { disco: product.disco, meter_number: product.meterNumber, meter_type: product.meterType, amount: product.amount, phone: product.phone, reference: rid };
   try {
