@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Facebook, Bell, Building2, ChevronDown, FileText, GraduationCap, Grid2X2, Home, LayoutGrid, Menu, MessageCircle, Phone, ReceiptText, School, Settings, User, Wallet, X, BookOpen } from 'lucide-react';
 import HelpBot from '@/components/app/HelpBot';
+import RemoteImg from '@/components/ui/RemoteImg';
+import { IMAGES } from '@/lib/images';
 import InstallButton from '@/components/pwa/InstallButton';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import SignOutButton from '@/components/dashboard/SignOutButton';
@@ -23,7 +25,7 @@ function SideNav({ groups, path, unread, isAdmin, onNavigate }: { groups: NavGro
   const [open, setOpen] = useState<Record<string, boolean>>({});
   useEffect(() => { const g = groups.find(x => x.items.some(i => active(path, i.href))); if (g) setOpen(o => ({ ...o, [g.id]: true })); }, [path, groups]);
   const row = (href: string, label: string, Icon: any, badge?: number) => (
-    <Link key={href} href={href} onClick={onNavigate} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active(path, href) ? 'bg-[#0757d5] text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}`}>
+    <Link key={href} href={href} onClick={onNavigate} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active(path, href) ? 'bg-[#0757d5] text-white shadow-sm' : 'text-slate-700 hover:bg-white/60'}`}>
       <Icon size={18} /> <span className="flex-1">{label}</span>
       {badge ? <span className="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">{badge > 99 ? '99+' : badge}</span> : null}
     </Link>
@@ -74,27 +76,28 @@ function AppShellInner({ groups, name, email, userId, balance, unread, isAdmin, 
   const bottom = [{ href: '/dashboard', label: 'Home', Icon: Home }, { href: '/dashboard/orders', label: 'Orders', Icon: ReceiptText }, { href: '/dashboard/wallet', label: 'Wallet', Icon: Wallet }, { href: '/dashboard/profile', label: 'Profile', Icon: User }];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 print:!hidden overflow-y-auto border-r border-slate-200 bg-white lg:block">
-        <div className="sticky top-0 z-10 border-b border-slate-100 bg-white p-4">{logo}</div>
+    <div className="relative isolate min-h-screen bg-slate-50">
+      <div className="app-backdrop" aria-hidden="true"><RemoteImg src={IMAGES.backdrop} /></div>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 print:!hidden overflow-y-auto border-r border-white/70 glass-strong lg:block">
+        <div className="sticky top-0 z-10 border-b border-white/60 bg-white/40 p-4 backdrop-blur-xl">{logo}</div>
         <SideNav groups={groups} path={path} unread={unread} isAdmin={isAdmin} onNavigate={() => {}} />
       </aside>
 
       {drawer && <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-slate-900/50" onClick={() => setDrawer(false)} />
-        <div className="absolute inset-y-0 left-0 w-[85%] max-w-xs overflow-y-auto bg-white shadow-2xl">
-          <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white p-4">{logo}<button onClick={() => setDrawer(false)} aria-label="Close menu" className="rounded-lg p-2 hover:bg-slate-100"><X size={20} /></button></div>
+        <div className="absolute inset-y-0 left-0 w-[85%] max-w-xs overflow-y-auto glass-strong shadow-2xl">
+          <div className="sticky top-0 flex items-center justify-between border-b border-white/60 bg-white/40 p-4 backdrop-blur-xl">{logo}<button onClick={() => setDrawer(false)} aria-label="Close menu" className="rounded-lg p-2 hover:bg-slate-100"><X size={20} /></button></div>
           <SideNav groups={groups} path={path} unread={unread} isAdmin={isAdmin} onNavigate={() => setDrawer(false)} />
         </div></div>}
 
       <div className="lg:pl-72 print:!pl-0">
-        <header className="sticky top-0 z-30 flex h-14 print:!hidden items-center gap-3 border-b border-slate-200 bg-white/95 px-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 print:!hidden items-center gap-3 border-b border-white/70 glass px-3 sm:px-6">
           <button onClick={() => setDrawer(true)} aria-label="Open menu" className="rounded-lg p-2 hover:bg-slate-100 lg:hidden"><Menu size={22} /></button>
           <div className="lg:hidden">{logo}</div>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <button type="button" onClick={openFund} aria-label="Fund wallet" className="flex items-center gap-2 rounded-xl bg-[#0757d5] px-3 py-1.5 text-white shadow-sm"><Wallet size={16} /><span className="text-sm font-black">₦{balance.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span className="hidden rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] font-bold sm:inline">+ Fund</span></button>
             <NotificationBell userId={userId} initialUnread={unread} />
             <details className="relative"><summary className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-full bg-[#0b1730] text-sm font-black text-white">{initial}</summary>
-              <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+              <div className="absolute right-0 mt-2 w-56 rounded-2xl glass-strong p-2 shadow-xl">
                 <div className="border-b border-slate-100 px-3 py-2"><p className="truncate text-sm font-bold">{name || 'My account'}</p><p className="truncate text-xs text-slate-500">{email}</p></div>
                 <Link href="/dashboard/profile" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-50">Profile</Link>
                 <Link href="/" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-50">Website home</Link>

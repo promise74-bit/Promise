@@ -22,3 +22,28 @@ a { text-decoration:none; }
 .app-main .container { width: 100%; max-width: none; margin-inline: 0; }
 .app-main .section { padding: 28px 0; }
 .app-main main { background: transparent; }
+
+/* ===== Glass design system ===== */
+.glass { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 8px 32px rgba(8,53,120,.10), inset 0 1px 0 rgba(255,255,255,.8); }
+.glass-strong { background: rgba(255,255,255,.74); -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 12px 40px rgba(8,53,120,.14), inset 0 1px 0 rgba(255,255,255,.9); }
+.glass-dark { background: rgba(11,23,48,.55); color:#fff; -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,.18); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: rgba(255,255,255,.9); } .glass-strong { background: rgba(255,255,255,.96); } .glass-dark { background: rgba(11,23,48,.9); } }
+
+/* Signed-in app: photo + soft colour orbs behind everything, cards and bars turn to glass. */
+.app-backdrop { position: fixed; inset: 0; z-index: -10; overflow: hidden; background: linear-gradient(135deg,#cfe1ff 0%,#eef5ff 45%,#d8f0ff 100%); pointer-events: none; }
+.app-backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .28; filter: saturate(1.15); }
+.app-backdrop::before, .app-backdrop::after { content: ""; position: absolute; border-radius: 999px; filter: blur(70px); }
+.app-backdrop::before { width: 420px; height: 420px; right: -120px; top: -100px; background: rgba(7,87,213,.28); }
+.app-backdrop::after { width: 380px; height: 380px; left: 10%; bottom: -140px; background: rgba(56,189,248,.28); }
+.app-main .bg-white:not(input):not(select):not(textarea):not(button):not(summary) { background-color: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); border-color: rgba(255,255,255,.75); }
+.app-main .bg-slate-50:not(input):not(select):not(textarea) { background-color: rgba(255,255,255,.42); }
+input.bg-white, select.bg-white, textarea.bg-white { background-color: rgba(255,255,255,.85); }
+
+/* Help bot motion */
+@keyframes bot-pop { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes bot-msg { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes bot-ping { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(1.9); opacity: 0; } }
+.bot-pop { animation: bot-pop .28s cubic-bezier(.2,.8,.2,1) both; }
+.bot-msg { animation: bot-msg .22s ease-out both; }
+.bot-ping { animation: bot-ping 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bot-pop, .bot-msg, .bot-ping { animation: none; } }
