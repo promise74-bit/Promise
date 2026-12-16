@@ -48,11 +48,12 @@ function entities(raw: string): Ent {
     const p4 = e.phone.slice(0, 4);
     e.phoneNetwork = Object.keys(PREFIX).find(n => PREFIX[n].includes(p4));
   }
-  const sz = t.match(/(\d+(?:\.\d+)?)\s?(gb|mb|tb)\b/);
-  if (sz) e.size = sz[1] + sz[2].toUpperCase();
+  const sz = t.match(/(\d+(?:\.\d+)?)\s?(gb|gig|gigs|giga|gigabytes?|mb|meg|megs|megabytes?|tb)\b/);
+  if (sz) e.size = sz[1] + (/^g/.test(sz[2]) ? 'GB' : /^m/.test(sz[2]) ? 'MB' : 'TB');
   const am = t.match(/(?:₦|\bngn\s?|\bn(?=\d))\s?(\d[\d,]*(?:\.\d+)?)\s?(k)?(?!\s?(?:gb|mb))/) ||
     t.match(/\b(\d[\d,]*(?:\.\d+)?)\s?(k)?\s?(?:naira|ngn)\b/) ||
-    t.match(/\b(?:for|of|worth|amount)\s+(\d[\d,]*)\s?(k)?\b(?!\s?(?:gb|mb|tb))/);
+    t.match(/\b(?:for|of|worth|amount)\s+(\d[\d,]*)\s?(k)?\b(?!\s?(?:gb|mb|tb|gig|giga|meg))/) ||
+    t.match(/\b(\d+(?:\.\d+)?)(k)\b/);
   if (am && !ph) {
     const n = parseFloat(am[1].replace(/,/g, '')) * (am[2] ? 1000 : 1);
     if (n > 0 && n < 10_000_000) e.amount = n;
@@ -60,8 +61,55 @@ function entities(raw: string): Ent {
   return e;
 }
 
+// Words that show someone is writing Nigerian Pidgin (used only to answer in a friendlier tone).
+const PIDGIN_MARK = /\b(dey|wetin|abeg|wahala|oga|comot|commot|una|wey|sef|biko|jare|chop|chopped|tey|sabi|wan|e no|i no|no fit|make i|how far|how you dey|dem don|e don|i don|no get|no go|sharp sharp|how (i|we|person|someone|one) (go|fit))\b/;
+export const isPidgin = (raw: string) => PIDGIN_MARK.test(raw.toLowerCase().replace(/['’`]/g, ''));
+
+// Pidgin / slang phrases rewritten to plain words, most specific first.
+const SLANG: [RegExp, string][] = [
+  [/(\d)\s?(gig|gigs|giga|gigabytes?)\b/g, '$1 gb'],
+  [/(\d)\s?(meg|megs|megabytes?)\b/g, '$1 mb'],
+  [/\be ?(kaaro|kaasan|kaale|kaabo|kasan)\b/g, ' hello '],
+  [/\be ?(se|seun)\b/g, ' thanks '],
+  [/\bhow (e|it) (go|will|dey) (take )?(reach|land|enter|arrive|come|take)\b/g, ' how long '],
+  [/\bhow (far|you dey|una dey|body|bodi|e dey go)\b/g, ' hello '],
+  [/\bwh?ats\b/g, ' what is '],
+  [/\b(wetin|wat|wot)( be| dey| na| is)?\b/g, ' what is '],
+  [/\bhow (i|we|person|someone|one) (go|fit|suppose)( take)?\b/g, ' how do i '],
+  [/\bi (dey|am|m) (find|looking for|look for|searching for|search for)\b/g, ' i want to '],
+  [/\b(wan|wann) make i\b/g, ' want to '],
+  [/\b(wan|wann)\b/g, ' want to '],
+  [/\bmake i\b/g, ' let me '],
+  [/\bi no (fit|dey able)\b/g, ' i cannot '],
+  [/\b(no|never|nt) (dey |don |yet )?(enter|land|reach|show|come|arrive|drop|reflect|credit|deliver(ed)?|receive(d)?)\b/g, ' not received '],
+  [/\b(don|already) (enter|land|reach|show|arrive|drop|reflect|credit(ed)?)\b/g, ' received '],
+  [/\b(no|never) (dey )?(work|function|gree|go through|go)\b/g, ' not working '],
+  [/\b(hang(ing)?|jam(ming)?|freeze|frozen)\b/g, ' stuck '],
+  [/\b(tey|tay)( tey)?\b/g, ' long time '],
+  [/\b(wahala|wahalla|palava|gbege|issue|issues|trouble)\b/g, ' problem '],
+  [/\b(comot|commot|vanish(ed)?)\b/g, ' gone '],
+  [/\b(chop|chopped|swallow(ed)?)\b/g, ' took '],
+  [/\bno get\b/g, ' have no '],
+  [/\bi dey\b/g, ' i am '],
+  [/\b(abeg|biko|jowo|oga|madam|boss|bros|sef|jare|please|pls|plz|kindly|sharp sharp)\b/g, ' '],
+  [/\b(dey|dy|na)\b/g, ' is '],
+  [/\bdem\b/g, ' they '], [/\buna\b/g, ' you '], [/\bwey\b/g, ' that '], [/\bsabi\b/g, ' know '],
+  [/\bo\s*$/g, ''],
+];
+// Single-word fixes: SMS spelling, units, and greetings / thanks in Yoruba, Igbo and Hausa.
+const WORDS: Record<string, string> = {
+  u: 'you', ur: 'your', r: 'are', hw: 'how', wen: 'when', whn: 'when', wer: 'where', wher: 'where', hv: 'have', dnt: 'dont', dis: 'this', dat: 'that', wit: 'with', d: 'the', nw: 'now',
+  thnx: 'thanks', thx: 'thanks', tnx: 'thanks', tanx: 'thanks', tanks: 'thanks', msg: 'message', acct: 'account', acc: 'account', bal: 'balance', trx: 'transaction', txn: 'transaction', trans: 'transaction',
+  recpt: 'receipt', rcpt: 'receipt', pwd: 'password', pw: 'password', pword: 'password', reload: 'recharge', topup: 'topup',
+  giga: 'gb', gigs: 'gb', gig: 'gb', gigabyte: 'gb', gigabytes: 'gb', megabyte: 'mb', megabytes: 'mb', meg: 'mb', megs: 'mb', net: 'internet',
+  sannu: 'hello', kedu: 'hello', ndewo: 'hello', bawo: 'hello', ekaaro: 'hello', ekaasan: 'hello', ekaale: 'hello', ekaabo: 'hello',
+  nagode: 'thanks', daalu: 'thanks', dalu: 'thanks', eseun: 'thanks', ese: 'thanks',
+};
+
 function norm(raw: string): string {
-  return raw.toLowerCase().replace(/₦/g, ' naira ').replace(/['’`]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  let t = raw.toLowerCase().replace(/₦/g, ' naira ').replace(/['’`]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const [re, to] of SLANG) t = t.replace(re, to);
+  return t.split(/\s+/).map(w => (w in WORDS ? WORDS[w] : w)).filter(Boolean).join(' ');
 }
 
 function distance(a: string, b: string, max: number): number {
@@ -118,12 +166,12 @@ const INTENTS: Intent[] = [
     reply: { text: 'I am sorry about this. I know how stressful it is when money or an order is involved.\n\nThe quickest fix is a person looking at your order. Message our team on WhatsApp and include your order reference (from My Orders). Meanwhile please do not pay again for the same thing.', links: [{ label: 'My Orders', href: '/dashboard/orders' }, humanLink('an urgent problem')], chips: ['I was charged but not delivered'] } },
 
   { id: 'refund', label: 'Refund / not delivered',
-    strong: ['refund', 'refunded', 'undelivered', 'deducted', 'debited', 'reverse', 'reversal'],
-    phrases: [/money (was |has |got )?(deducted|taken|gone|removed)/, /(debited|charged|deducted) but/, /failed (order|transaction|payment|purchase)/, /not (delivered|received|credited|showing|reflect)/, /didn?t (get|receive|show|reflect|arrive|enter)/, /never (got|received|arrived)/, /(money|cash|credit) (don )?(go|comot|commot|gone)/, /e no (enter|come|show|land|reach)/, /nothing (come|enter|show)/, /dem don (collect|take|deduct)/, /i (was|got) charged/],
+    strong: ['refund', 'refunded', 'undelivered', 'deduct', 'debit', 'reverse', 'reversal'],
+    phrases: [/money (was |has |got )?(deducted|taken|gone|removed)/, /(debited|charged|deducted) but/, /failed (order|transaction|payment|purchase)/, /(transaction|payment|order|purchase|recharge) (is )?(not working|failed|fail|unsuccessful|declined)/, /not (delivered|received|credited|showing|reflect)/, /didn?t (get|receive|show|reflect|arrive|enter)/, /never (got|received|arrived)/, /(money|cash|credit) (don )?(go|comot|commot|gone)/, /e no (enter|come|show|land|reach)/, /nothing (come|enter|show)/, /dem don (collect|take|deduct)/, /i (was|got) charged/, /(took|taken|take|carried|carry|collected|collect|removed) (my )?(money|cash|credit|balance|airtime)/, /(give|return|bring|send) (me )?(back )?(my )?money( back)?/, /money back/, /(money|cash|credit|balance) (is )?(gone|missing|finished)/],
     reply: (_e, c) => ({ text: 'If we could not deliver an order, your money is refunded to your wallet automatically and you get a notification.\n\nIf an order says "processing", please do not buy again. Some orders take a few minutes. If it is still not done after about 10 minutes, message us with the order reference from My Orders.', links: [{ label: 'My Orders', href: '/dashboard/orders' }, { label: 'Wallet history', href: '/dashboard/wallet#history' }, humanLink('an order that was charged but not delivered', c.ref)], chips: ['Track my order', 'Talk to a human'] }) },
 
   { id: 'wrongnumber', label: 'Sent to the wrong number',
-    phrases: [/wrong (number|meter|smartcard|decoder|account|network)/, /(sent|bought|recharged|paid|credited) (it )?(to|for) (the )?wrong/, /mistake(n|nly)? (number|meter|network)/],
+    phrases: [/wrong (number|meter|smartcard|decoder|account|network|person|line|phone)/, /(sent|send|bought|buy|recharged|recharge|credited|paid|pay) (it |am |him |her )?(to |for |on )?(the )?wrong/, /(sent|bought|recharged|paid|credited) (it )?(to|for) (the )?wrong/, /mistake(n|nly)? (number|meter|network)/],
     reply: (_e, c) => ({ text: 'Once an order is delivered to a number or meter, it usually cannot be taken back, so tell us immediately and we will check what can be done.\n\nPlease have the order reference ready from My Orders. Next time, double-check the number, network and meter type before you pay.', links: [{ label: 'My Orders', href: '/dashboard/orders' }, humanLink('an order sent to the wrong number', c.ref)] }) },
 
   { id: 'pin', label: 'Payment PIN',
@@ -133,12 +181,12 @@ const INTENTS: Intent[] = [
 
   { id: 'transfer', label: 'Fund by bank transfer',
     strong: ['transfer', 'transfers'], weak: ['bank', 'account', 'fund'],
-    phrases: [/bank transfer/, /account number/, /transfer (money|to|funds)/, /fund.*(transfer|bank)/, /virtual account/, /\bmy (own )?account\b/],
+    phrases: [/bank transfer/, /account number/, /transfer (money|to|funds)/, /fund.*(transfer|bank)/, /virtual account/, /\bmy own account\b/],
     reply: { text: 'You can fund by bank transfer: open Wallet and tap "Get my account number". Send any amount to it from any bank app and your wallet is credited automatically, usually within a minute.\n\nIf the account number is not available yet, fund with your card for now.', links: [{ label: 'Wallet: bank transfer', href: '/dashboard/wallet#transfer' }], chips: ['Fund with card', 'Talk to a human'] } },
 
   { id: 'fund', label: 'Fund my wallet',
     strong: ['fund', 'funding', 'topup', 'deposit', 'wallet', 'balance', 'paystack'], weak: ['card', 'money', 'credit'],
-    phrases: [/top ?up/, /add (money|funds|cash)/, /load (my )?wallet/, /put money/],
+    phrases: [/top ?up/, /add (money|funds|cash)/, /load (my )?wallet/, /put money/, /(drop|keep|pay|deposit) (some )?(money|cash) (in|into|for|to|on) (my )?(wallet|account)/, /(wallet|account|balance) (is )?(empty|low|zero|finished|have no money)/, /have no (money|balance)/, /how (do i|to) (pay|fund)/],
     reply: { text: 'To fund your wallet, open Wallet and choose:\n• Card: enter an amount and pay with Paystack.\n• Bank transfer: get your own account number and send money to it.\n\nYour balance shows at the top of every page.', links: [{ label: 'Fund with card', href: '/dashboard/wallet#fund' }, { label: 'Fund by bank transfer', href: '/dashboard/wallet#transfer' }], chips: ['What is my payment PIN?', 'Get a receipt'] } },
 
   { id: 'receipt', label: 'Get a receipt',
@@ -148,7 +196,7 @@ const INTENTS: Intent[] = [
 
   { id: 'data', label: 'Buy data',
     strong: ['data', 'gb', 'mb', 'bundle', 'bundles', 'subscribe'], weak: ['internet', 'browsing', 'mtn', 'airtel', 'glo', '9mobile', 'sme', 'gifting'],
-    phrases: [/\d\s?(gb|mb)\b/, /buy data/, /data (plan|bundle|sub)/],
+    phrases: [/\d\s?(gb|mb)\b/, /buy data/, /data (plan|bundle|sub)/, /(buy|get|need|want|subscribe|load|do) (to |some )?(internet|net|data)\b(?! (plan|subscription))/, /(internet|data) (is )?(finished|over|exhausted|expired|done)/],
     reply: (e) => {
       const bits = ['To buy data: open Data, choose the network and plan, enter the phone number and pay. Prices shown are the final prices.'];
       if (e.network) bits.push(`Pick ${e.network} first on the next page.`);
@@ -169,13 +217,13 @@ const INTENTS: Intent[] = [
     } },
 
   { id: 'cable', label: 'Cable TV (DStv / GOtv / StarTimes)',
-    strong: ['dstv', 'gotv', 'startimes', 'startime', 'cable', 'decoder', 'smartcard', 'iuc', 'multichoice', 'showmax'], weak: ['tv', 'television', 'subscription', 'package', 'bouquet'],
+    strong: ['dstv', 'gotv', 'startimes', 'startime', 'cable', 'decoder', 'smartcard', 'iuc', 'multichoice', 'showmax'], weak: ['tv', 'television', 'subscription', 'package', 'bouquet', 'renew', 'expire', 'expired', 'expiring'],
     phrases: [/smart ?card/, /\bi\.?u\.?c\b/, /cable ?tv/],
     reply: { text: 'For cable TV, choose DStv, GOtv or StarTimes, pick your package and enter your smartcard / IUC number. We check the number before you pay.', links: [{ label: 'DStv', href: '/services/dstv-subscription/request' }, { label: 'GOtv', href: '/services/gotv-subscription/request' }, { label: 'StarTimes', href: '/services/startimes-subscription/request' }] } },
 
   { id: 'electricity', label: 'Buy electricity',
     strong: ['electricity', 'nepa', 'disco', 'prepaid', 'postpaid', 'meter', 'phcn', 'ikedc', 'ekedc', 'aedc', 'ibedc', 'eedc', 'bedc'], weak: ['=light', '=token', 'unit', 'units', 'bill'],
-    phrases: [/buy (nepa|light|electricity|unit)/, /pay (nepa|light|electric)/, /electric(ity)? (bill|token)/, /meter (number|type)/],
+    phrases: [/(buy|load|recharge|get|pay|need|want) (to )?(a |the |my |some )?(token|meter|current|light|nepa|electricity|unit)/, /buy (nepa|light|electricity|unit)/, /pay (nepa|light|electric)/, /electric(ity)? (bill|token)/, /meter (number|type)/],
     reply: (e) => {
       const bits = ['To buy electricity: choose your provider, enter your meter number and meter type (prepaid or postpaid) and the amount (minimum ₦1,000). We verify the meter before you pay. Your token appears on the order and in your notifications.'];
       if (e.amount !== undefined && e.amount < 1000) bits.push(`${money(e.amount)} is below the ₦1,000 minimum, so please enter ₦1,000 or more.`);
@@ -203,8 +251,8 @@ const INTENTS: Intent[] = [
     reply: { text: 'We offer airtime, data, cable TV, electricity, exam PINs, JAMB services, school and admission help, documents, academic support and property services. Use the menu or the search on the Services page.', links: [{ label: 'Browse services', href: '/services' }] } },
 
   { id: 'orders', label: 'Track my order',
-    strong: ['track', 'tracking', 'status', 'orders'], weak: ['processing', 'pending', 'order', 'waiting', 'still'],
-    phrases: [/order status/, /my orders?/, /where is my/, /still (processing|pending|waiting)/, /not (yet )?(done|ready|complete)/],
+    strong: ['track', 'tracking', 'status', 'orders'], weak: ['processing', 'pending', 'order', 'waiting', 'still', 'stuck'],
+    phrases: [/(order|transaction|payment) (is )?(stuck|pending|processing)/, /order status/, /my orders?/, /where is my/, /still (processing|pending|waiting)/, /not (yet )?(done|ready|complete)/],
     reply: (e, c) => {
       const ref = e.ref || c.ref;
       const head = ref ? `I cannot look up orders from this chat, but ${ref} is easy to find: open My Orders and tap it to see its status.\n\n` : '';
@@ -212,8 +260,8 @@ const INTENTS: Intent[] = [
     } },
 
   { id: 'speed', label: 'How long does delivery take?',
-    strong: ['minutes', 'instant', 'instantly', 'delay', 'delayed', 'late', 'slow', 'quickly'],
-    phrases: [/how (long|fast|soon)/, /when will (it|i|my)/, /delivery (time|speed)/],
+    strong: ['minutes', 'instant', 'instantly', 'delay', 'delayed', 'late', 'slow', 'quickly', 'stuck'],
+    phrases: [/how (long|fast|soon)/, /when will (it|i|my)/, /delivery (time|speed)/, /long time|taking (too )?long|too long|for (hours|days)|since (morning|yesterday|last night|today)|wait(ing)? (for )?(hours|days)/],
     reply: { text: 'Most orders finish within a few minutes. If an order says "processing", please wait and do not buy again. If it is still not done after about 10 minutes, message us with the order reference from My Orders.', links: [{ label: 'My Orders', href: '/dashboard/orders' }, human] } },
 
   { id: 'price', label: 'Prices and charges',
@@ -255,9 +303,14 @@ const INTENTS: Intent[] = [
     phrases: [/who (are|r) (you|u)/, /what (are|r) (you|u)/, /your name/, /are you (a )?(bot|robot|human|real|ai|person)/, /is this (a )?(bot|robot|human)/, /am i (talking|chatting) to/],
     reply: { text: 'I am the Promise helper, an automated assistant that answers common questions about your wallet, orders and services instantly. I am not a person, so for anything I cannot answer our team is on WhatsApp.', links: [human], chips: ['Fund my wallet', 'Buy data', 'Track my order'] } },
 
+  { id: 'problem', label: 'I have a problem',
+    weak: ['problem', 'problems', 'help'],
+    phrases: [/(i have|i got|i am having|have|got) (a |some )?(problem|problems)/, /something (is )?(wrong|happen)/, /not (okay|fine)/],
+    reply: { text: 'Sorry about that. Tell me what it is about, or tap the closest one:', chips: ['I was charged but not delivered', 'Track my order', 'Fund my wallet', 'Talk to a human'] } },
+
   { id: 'human', label: 'Talk to a human',
     strong: ['human', 'agent', 'person', 'support', 'contact', 'whatsapp', 'complain', 'complaint', 'staff', 'admin', 'manager'],
-    phrases: [/talk to/, /speak (to|with)/, /help me/, /real person/, /customer (care|service)/, /call (me|you|us)/],
+    phrases: [/talk to/, /speak (to|with)/, /(connect|link) me/, /help me/, /real person/, /customer (care|service)/, /call (me|you|us)/],
     reply: (_e, c) => ({ text: 'Our team is happy to help. Tap below to message us on WhatsApp. Please include your order reference if it is about an order.', links: [humanLink(undefined, c.ref)] }) },
 
   { id: 'hello', label: 'Say hello',
@@ -276,6 +329,16 @@ const INTENTS: Intent[] = [
     strong: ['bye', 'goodbye'], phrases: [/see you/, /that is all/, /nothing else/, /^(no|nope)( thanks| thank you)?$/],
     reply: { text: 'Bye for now! I am here whenever you need me.' } },
 ];
+
+const PIDGIN_TEXT: Record<string, string> = { hello: 'How far! Wetin I fit help you with?', thanks: 'You are welcome, no wahala! Anything else?', bye: 'Alright, see you later! I dey here anytime.' };
+const SORRY = ['refund', 'frustrated', 'wrongnumber', 'orders', 'speed', 'problem'];
+const QUIET = ['hello', 'thanks', 'bye', 'security', 'about', 'human', 'social'];
+/** Pidgin writers get a short Pidgin lead-in. The instructions stay in plain English so everyone can follow them. */
+function flavour(reply: BotReply, id: string): BotReply {
+  if (PIDGIN_TEXT[id]) return { ...reply, text: PIDGIN_TEXT[id] };
+  if (QUIET.includes(id)) return reply;
+  return { ...reply, text: (SORRY.includes(id) ? 'Sorry o, I hear you. ' : 'No wahala! ') + reply.text };
+}
 
 const BY_ID = new Map(INTENTS.map(i => [i.id, i]));
 export const START_CHIPS = ['Fund my wallet', 'Buy data', 'Track my order', 'I was charged but not delivered', 'Payment PIN', 'Talk to a human'];
@@ -302,10 +365,10 @@ function followUp(text: string, c: BotCtx): BotReply | null {
   if (/^(where|where to|where is it|link|the link|open it|open|show me|show|button|which page|which one)$/.test(text) && lastReply.links?.length) {
     return { text: 'Here you go:', links: lastReply.links, intent: last.id };
   }
-  if (/^(how much|how much is it|price|the price|cost|minimum|min|what is the minimum)$/.test(text) && ['data', 'airtime', 'cable', 'electricity', 'isp', 'exam', 'jamb', 'pins'].includes(last.id)) {
+  if (/^(how much|how much is it|price|the price|cost|minimum|min|what is the minimum)( is it| be it| be am| is am| now| again)?$/.test(text) && ['data', 'airtime', 'cable', 'electricity', 'isp', 'exam', 'jamb', 'pins'].includes(last.id)) {
     return { text: last.id === 'airtime' ? 'The minimum for airtime is ₦50. Prices and plans are shown on the request page before you pay.' : last.id === 'electricity' ? 'The minimum for electricity is ₦1,000. Prices and packages are shown before you pay.' : 'Prices are shown on the request page before you pay, and the price shown is the full amount you pay.', links: lastReply.links, intent: last.id };
   }
-  if (/^(no|nope|not working|still not working|still not|same|still|it didnt work|didnt work|not yet|nothing)$/.test(text) || /^(still|same) (problem|issue|error)$/.test(text)) {
+  if (/^((e|it|they|is) )?(no|nope|not working|still not working|still not|same|still|it didnt work|didnt work|not yet|nothing)$/.test(text) || /^(still|same) (problem|issue|error)$/.test(text)) {
     return { text: 'Sorry that did not solve it. A person can look at your account and order directly. Message our team on WhatsApp and the message will already say what we were discussing.', links: [humanLink(TOPIC[last.id], c.ref)], intent: 'human' };
   }
   return null;
@@ -331,6 +394,11 @@ export function respond(input: string, ctxIn: BotCtx = NEW_CTX): { reply: BotRep
   if (fu) return done(fu, fu.intent);
 
   const scored = INTENTS.map(it => ({ it, s: score(it, tokens, text) + (it.id === ctx.last ? 0.25 : 0) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+  const PRICEY = ['data', 'airtime', 'cable', 'electricity', 'isp', 'exam', 'jamb', 'pins', 'services'];
+  if (scored[0]?.it.id === 'price' && scored[1] && PRICEY.includes(scored[1].it.id) && scored[1].s >= 2) {
+    scored[1].s = scored[0].s + 0.5; // the product named wins over the generic price answer
+    [scored[0], scored[1]] = [scored[1], scored[0]];
+  }
   const top = scored[0];
 
   // A bare order reference: show how to find it and offer a human.
@@ -346,7 +414,8 @@ export function respond(input: string, ctxIn: BotCtx = NEW_CTX): { reply: BotRep
       const picks = scored.slice(0, 3).map(x => x.it);
       return done({ text: top.s < 2 ? 'I think you might mean one of these. Tap the closest one:' : `Just to be sure, did you mean ${picks[0].label.toLowerCase()} or ${picks[1].label.toLowerCase()}?`, chips: [...picks.map(p => p.label), 'Talk to a human'].slice(0, 4) });
     }
-    const reply = typeof top.it.reply === 'function' ? top.it.reply(ent, ctx) : top.it.reply;
+    let reply = typeof top.it.reply === 'function' ? top.it.reply(ent, ctx) : top.it.reply;
+    if (isPidgin(raw)) reply = flavour(reply, top.it.id);
     return done(reply, top.it.id);
   }
 
