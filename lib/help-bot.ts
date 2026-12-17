@@ -238,7 +238,7 @@ const INTENTS: Intent[] = [
   { id: 'exam', label: 'WAEC / NECO / NABTEB PIN',
     strong: ['waec', 'neco', 'nabteb', 'nbais'], weak: ['result', 'checker', 'scratch', 'pin', 'pins'],
     phrases: [/exam pins?/, /result checker/, /scratch card/, /check (my )?(waec|neco|nabteb) result/],
-    reply: { text: 'WAEC, NECO and NABTEB PINs are delivered automatically after payment. Your PIN shows on the order and in your notifications. If it has not appeared after a few minutes, message us with your order reference.', links: [{ label: 'Buy exam PIN', href: '/services/exam-pins/request' }, { label: 'My Orders', href: '/dashboard/orders' }, human] } },
+    reply: { text: 'WAEC, NECO and NABTEB PINs are prepared by our team. After payment you get an email saying we are processing it, and when your PIN is ready it is emailed to you, shown on the order and sent to your notifications. If it is taking too long, message us with your order reference.', links: [{ label: 'Buy exam PIN', href: '/services/exam-pins/request' }, { label: 'My Orders', href: '/dashboard/orders' }, human] } },
 
   { id: 'jamb', label: 'JAMB services',
     strong: ['jamb', 'utme', 'indemnity', 'caps', 'admission'], weak: ['olevel', 'result', 'profile', 'registration', 'letter', 'slip'],
@@ -289,7 +289,7 @@ const INTENTS: Intent[] = [
 
   { id: 'pins', label: 'Recharge card PINs',
     strong: ['epin', 'epins'], phrases: [/recharge (card|pin)s?/, /(airtime|data) (card|pin)s?/, /e ?pins?/, /print (recharge|airtime)/],
-    reply: { text: 'Recharge card PINs are delivered automatically after payment. The PINs show on your order and in your notifications.', links: [{ label: 'Buy recharge PINs', href: '/services/data-pins/request' }, { label: 'My Orders', href: '/dashboard/orders' }] } },
+    reply: { text: 'Recharge card PINs are prepared by our team. When yours is ready it is emailed to you, shown on your order and sent to your notifications.', links: [{ label: 'Buy recharge PINs', href: '/services/data-pins/request' }, { label: 'My Orders', href: '/dashboard/orders' }] } },
 
   { id: 'install', label: 'Install the app',
     strong: ['install', 'homescreen', 'pwa'], phrases: [/home screen/, /(download|get) (the )?app/, /\bapp\b/],

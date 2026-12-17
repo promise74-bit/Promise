@@ -155,3 +155,100 @@ export function pinResetEmail(a: { name?: string | null; code: string; siteUrl: 
     }),
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Manual / slow services: "we're on it", "your PIN is ready" and "your order is complete".
+// ---------------------------------------------------------------------------------------------
+
+export type ProcessingFlavor = 'jamb' | 'exam' | 'pins' | 'manual';
+
+const steps = (items: string[]) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px">${items.map((t, i) =>
+    `<tr><td valign="top" style="padding:6px 12px 6px 0"><div style="width:26px;height:26px;border-radius:50%;background:${BLUE};color:#fff;text-align:center;font:800 13px/26px ${FONT}">${i + 1}</div></td><td style="padding:6px 0;font:400 15px/1.55 ${FONT};color:#334155">${t}</td></tr>`).join('')}</table>`;
+
+// Sent once payment is confirmed for a service our team handles by hand or that takes a while.
+export function orderProcessingEmail(o: OrderEmailData & { flavor: ProcessingFlavor }) {
+  const copy: Record<ProcessingFlavor, { heading: string; lead: string; next: string[] }> = {
+    jamb: {
+      heading: 'We’re processing your JAMB request',
+      lead: 'Your payment is confirmed and your JAMB request is now with our team. JAMB services are handled by hand, so they take longer than instant services like airtime or data.',
+      next: ['Our team works on your request.', 'If we need anything from you, we’ll contact you and mark the order <strong>Needs information</strong>.', 'You’ll get an email the moment it’s done.'],
+    },
+    exam: {
+      heading: 'We’re preparing your exam PIN',
+      lead: 'Your payment is confirmed. WAEC, NECO and NABTEB PINs are prepared by our team, so they are not instant.',
+      next: ['Our team prepares your PIN.', 'We email the PIN to you and also show it on your order page.', 'You’ll get a notification as soon as it’s ready.'],
+    },
+    pins: {
+      heading: 'We’re preparing your recharge card PIN',
+      lead: 'Your payment is confirmed. Recharge card PINs are prepared by our team, so they are not instant.',
+      next: ['Our team prepares your PIN.', 'We email the PIN to you and also show it on your order page.', 'You’ll get a notification as soon as it’s ready.'],
+    },
+    manual: {
+      heading: 'We’re processing your order',
+      lead: 'Your payment is confirmed. This service is handled by our team, so it takes a little longer than instant services.',
+      next: ['Our team works on your order.', 'If we need anything from you, we’ll contact you and mark the order <strong>Needs information</strong>.', 'You’ll get an email the moment it’s done.'],
+    },
+  };
+  const c = copy[o.flavor];
+  return {
+    subject: `We’re processing your order ${o.reference} ⏳`,
+    html: layout({
+      siteUrl: o.siteUrl, emoji: '⏳', heading: c.heading,
+      preheader: `Order ${o.reference} is paid and with our team. We’ll email you when it’s done.`,
+      body: p(`Hi ${esc(first(o.name))}, ${esc(c.lead)}`)
+        + orderCard(o, { label: 'Paid · Processing', bg: '#dbeafe', fg: '#1e40af' })
+        + `<p style="margin:22px 0 4px;font:800 16px ${FONT};color:#0f172a">What happens next</p>` + steps(c.next)
+        + `<div style="text-align:center">${button(o.orderUrl, 'Track my order')}</div>`
+        + small('No need to pay again or place the order twice. If you have a question, just reply to this email.'),
+    }),
+  };
+}
+
+// Sent when an admin marks an order completed.
+export function orderCompletedEmail(o: OrderEmailData & { note?: string }) {
+  const note = (o.note || '').trim();
+  return {
+    subject: `Order ${o.reference} is complete ✅`,
+    html: layout({
+      siteUrl: o.siteUrl, emoji: '🎉', heading: 'Your order is complete',
+      preheader: `Order ${o.reference} has been completed.`,
+      body: p(`Hi ${esc(first(o.name))}, good news: your order has been completed successfully.`)
+        + orderCard(o, { label: 'Completed', bg: '#dcfce7', fg: '#166534' })
+        + (note ? `<div style="margin:20px 0 0;padding:14px 16px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:14px;font:400 14px/1.6 ${FONT};color:#0c4a6e"><strong>Message from our team</strong><br>${esc(note).replace(/\n/g, '<br>')}</div>` : '')
+        + `<div style="text-align:center">${button(o.orderUrl, 'View my order')}</div>`
+        + small('Thank you for choosing Promise Computer Research.'),
+    }),
+  };
+}
+
+export type EmailPin = { pin: string; serial?: string; denomination?: string; expiry?: string };
+
+// Sent when staff deliver an exam (scratch card) PIN or a recharge card PIN.
+export function pinDeliveryEmail(o: OrderEmailData & { label: string; kind: 'exam' | 'recharge'; pins: EmailPin[]; complete: boolean; delivered: number; expected: number }) {
+  const mono = `ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`;
+  const cards = o.pins.map((x, i) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;background:#f8fafc;border:1px dashed ${BLUE};border-radius:16px"><tr><td style="padding:16px 18px">
+      ${o.pins.length > 1 ? `<div style="font:700 12px ${FONT};color:#64748b;text-transform:uppercase;letter-spacing:.6px">${esc(o.label)} ${i + 1}</div>` : `<div style="font:700 12px ${FONT};color:#64748b;text-transform:uppercase;letter-spacing:.6px">${esc(o.label)}</div>`}
+      <div style="margin-top:6px;font:800 22px ${mono};letter-spacing:1.5px;color:#0f172a;word-break:break-all">${esc(x.pin)}</div>
+      ${x.serial ? `<div style="margin-top:8px;font:400 14px ${FONT};color:#475569">Serial number: <strong style="font-family:${mono};color:#0f172a">${esc(x.serial)}</strong></div>` : ''}
+      ${x.denomination ? `<div style="margin-top:4px;font:400 14px ${FONT};color:#475569">Value: <strong style="color:#0f172a">${esc(naira(Number(x.denomination)) )}</strong></div>` : ''}
+      ${x.expiry ? `<div style="margin-top:4px;font:400 14px ${FONT};color:#475569">Expires: <strong style="color:#0f172a">${esc(x.expiry)}</strong></div>` : ''}
+    </td></tr></table>`).join('');
+  const partial = !o.complete;
+  const how = o.kind === 'exam'
+    ? 'Use the PIN (and the serial number, if one is shown) on your exam body’s result-checking portal. Exam PINs can usually be used only a limited number of times, so keep it safe.'
+    : 'To load it, use your network’s recharge option and enter the PIN. A recharge PIN can only be used once.';
+  return {
+    subject: partial ? `Part of your order ${o.reference} is ready` : `Your ${o.label} is ready 🎟️ (order ${o.reference})`,
+    html: layout({
+      siteUrl: o.siteUrl, emoji: '🎟️', heading: partial ? 'Part of your order is ready' : `Your ${o.label} is ready`,
+      preheader: `Order ${o.reference}: your ${o.label} has been delivered.`,
+      body: p(`Hi ${esc(first(o.name))}, ${partial ? `we’ve delivered ${o.delivered} of ${o.expected} PINs for your order. The rest will follow, and we’ll email you again.` : 'your order is complete. Your PIN is below, and it is saved on your order page too.'}`)
+        + cards
+        + `<div style="margin:6px 0 20px;padding:14px 16px;background:#fffbeb;border:1px solid #fde68a;border-radius:14px;font:400 14px/1.6 ${FONT};color:#78350f"><strong>Keep this email private.</strong> Anyone who has this PIN can use it. We will never ask you for your PIN by phone, chat or email.</div>`
+        + p(esc(how))
+        + orderCard(o, partial ? { label: 'Partly delivered', bg: '#fef3c7', fg: '#92400e' } : { label: 'Completed', bg: '#dcfce7', fg: '#166534' })
+        + `<div style="text-align:center">${button(o.orderUrl, 'View my order')}</div>`,
+    }),
+  };
+}

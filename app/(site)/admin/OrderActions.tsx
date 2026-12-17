@@ -35,7 +35,7 @@ export default function AdminOrderActions({
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Could not save.');
-      setMsg(success);
+      setMsg(success + (d.emailed ? ' The customer has been emailed.' : ''));
       if (payload.quoteAmount !== undefined) window.location.reload();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Could not save.');

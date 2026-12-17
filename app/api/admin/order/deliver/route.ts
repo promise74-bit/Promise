@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {formatPinLine,type ExtractedPin} from '@/lib/pin-delivery';
+import {sendOrderEmail} from '@/lib/order-emails';
 
 const SLUGS=['exam-pins','data-pins','electricity-bill'];
 
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
   const patch: Record<string, unknown> = {};
   let deliveredCount = 0;
   let customerText = '';
+  let deliveredPins: ExtractedPin[] = [];
 
   if (slug === 'electricity-bill') {
     const token = lines.join(' ').trim();
@@ -50,7 +52,7 @@ export async function POST(request: Request) {
     }
     if (pins.length > expected) return NextResponse.json({ error: 'You pasted ' + pins.length + ' PINs but this order is for ' + expected + '.' }, { status: 400 });
     customerText = pins.map(formatPinLine).join('\n');
-    patch.delivery_pins = customerText; deliveredCount = pins.length;
+    patch.delivery_pins = customerText; deliveredCount = pins.length; deliveredPins = pins;
   }
 
   const complete = deliveredCount >= expected;
@@ -78,5 +80,7 @@ export async function POST(request: Request) {
     title: complete ? 'Your PIN is ready' : 'Part of your order is ready',
     message: 'Your ' + (service?.title || 'service') + ' order ' + order.reference + (complete ? ' is complete.' : ' is partly delivered.') + '\n\nDelivery details:\n' + customerText + '\n\nYou can also open the order details at any time to view this again.',
   });
-  return NextResponse.json({ ok: true, complete, delivered: deliveredCount, expected, notified: !notifyError });
+  // Exam (scratch card) and recharge card PINs are also emailed. Electricity tokens stay in-app only.
+  const emailed = deliveredPins.length ? await sendOrderEmail(order.id, 'pins', request, { pins: deliveredPins, complete, delivered: deliveredCount, expected }) : false;
+  return NextResponse.json({ ok: true, complete, delivered: deliveredCount, expected, notified: !notifyError, emailed });
 }
