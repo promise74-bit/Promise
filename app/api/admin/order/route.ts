@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {sendOrderEmail} from '@/lib/order-emails';
 
 export async function PATCH(request: Request) {
   const supabase = await createClient();
@@ -50,6 +51,7 @@ export async function PATCH(request: Request) {
 
   const noteChanged = (order.admin_note || '') !== note;
   const statusChanged = order.status !== body.status;
+  let emailed = false;
   if (isQuote) {
     const quoteNote = note ? ' Note: ' + note : '';
     const { error: notificationError } = await admin.from('notifications').insert({
@@ -62,6 +64,8 @@ export async function PATCH(request: Request) {
     const title = body.status === 'completed' ? 'Order completed' : body.status === 'cancelled' ? 'Order cancelled' : 'Order updated';
     const message = note ? 'Order ' + order.reference + ': ' + note : 'Order ' + order.reference + ' status is now ' + String(body.status).replace('_', ' ') + '.';
     await admin.from('notifications').insert({ user_id: order.customer_id, title, message });
+    // Only on the change to completed (not when an already-completed order just gets a new note).
+    if (body.status === 'completed' && statusChanged) emailed = await sendOrderEmail(order.id, 'completed', request, { note });
   }
-  return NextResponse.json({ ok: true, quoted: Boolean(isQuote), amount: isQuote ? quoteAmount : Number(order.amount || 0) });
+  return NextResponse.json({ ok: true, quoted: Boolean(isQuote), amount: isQuote ? quoteAmount : Number(order.amount || 0), emailed });
 }

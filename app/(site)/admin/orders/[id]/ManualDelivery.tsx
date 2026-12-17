@@ -17,7 +17,7 @@ export default function ManualDelivery({ orderId, slug, quantity }: { orderId: s
       const response = await fetch('/api/admin/order/deliver', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId, delivery: text }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not deliver.');
-      setOk(true); setMsg(data.complete ? 'Delivered. The order is completed and the customer has been notified.' : 'Saved ' + data.delivered + ' of ' + data.expected + '. The order stays in processing.');
+      setOk(true); setMsg(data.complete ? 'Delivered. The order is completed and the customer has been notified' + (data.emailed ? ' and emailed.' : '.') : 'Saved ' + data.delivered + ' of ' + data.expected + '. The order stays in processing.');
       setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       setOk(false); setMsg(error instanceof Error ? error.message : 'Could not deliver.');
