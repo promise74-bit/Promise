@@ -135,3 +135,17 @@ export function maskPin(value: string): string {
   const v = String(value || "");
   return v.length <= 4 ? v : "•".repeat(Math.max(0, v.length - 4)) + v.slice(-4);
 }
+
+/** PIN rows for the customer email, built from the provider's reply. Falls back to the saved text so the email always matches the order page. */
+export function pinsForEmail(body: any, savedText: string, denomination = ""): Array<{ pin: string; serial: string; denomination: string; expiry: string }> {
+  const found = extractPins(body).filter(p => p.pin);
+  const rows = found.length
+    ? found.map(p => ({ pin: p.pin, serial: p.serial, expiry: p.expiry }))
+    : String(savedText || "").split("\n").map(l => l.replace(/^#\d+\s*/, "").trim()).filter(Boolean).map(line => {
+        // Saved lines look like "pin: 123 · serial: 456"; fall back to the whole line when they do not.
+        const pin = line.match(/(?:^|·)\s*(?:pin(?: code| number)?|voucher code|code|token)\s*:\s*([^·]+)/i)?.[1]?.trim();
+        const serial = line.match(/serial[^:·]*:\s*([^·]+)/i)?.[1]?.trim();
+        return { pin: pin || line, serial: serial || "", expiry: "" };
+      });
+  return rows.map(r => ({ ...r, denomination }));
+}

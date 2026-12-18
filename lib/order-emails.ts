@@ -29,7 +29,7 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind, requ
     if (!process.env.BREVO_API_KEY) return false;
     const admin = createAdminClient();
     const { data: order } = await admin.from('orders')
-      .select('reference,amount,customer_id,service_id,created_at,form_data').eq('id', orderId).maybeSingle();
+      .select('reference,amount,status,customer_id,service_id,created_at,form_data').eq('id', orderId).maybeSingle();
     if (!order?.customer_id) return false;
 
     const [{ data: service }, { data: profile }, userRes] = await Promise.all([
@@ -39,6 +39,8 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind, requ
     ]);
     const to = userRes.data?.user?.email;
     if (!to) return false;
+    // PINs are usually delivered instantly, and that email is sent first. Don't follow it with "we're preparing your PIN".
+    if (kind === 'paid' && ['exam-pins', 'data-pins'].includes(String(service?.slug)) && order.status === 'completed') return false;
 
     const siteUrl = getSiteUrl(request);
     const fd = (order.form_data || {}) as Record<string, any>;

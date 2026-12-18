@@ -176,13 +176,13 @@ export function orderProcessingEmail(o: OrderEmailData & { flavor: ProcessingFla
     },
     exam: {
       heading: 'We’re preparing your exam PIN',
-      lead: 'Your payment is confirmed. WAEC, NECO and NABTEB PINs are prepared by our team, so they are not instant.',
-      next: ['Our team prepares your PIN.', 'We email the PIN to you and also show it on your order page.', 'You’ll get a notification as soon as it’s ready.'],
+      lead: 'Your payment is confirmed and we’re getting your exam PIN ready. It normally arrives within minutes.',
+      next: ['We get your PIN ready.', 'We email the PIN to you and also show it on your order page.', 'If it takes longer than expected, our team finishes it by hand. You don’t need to pay again.'],
     },
     pins: {
       heading: 'We’re preparing your recharge card PIN',
-      lead: 'Your payment is confirmed. Recharge card PINs are prepared by our team, so they are not instant.',
-      next: ['Our team prepares your PIN.', 'We email the PIN to you and also show it on your order page.', 'You’ll get a notification as soon as it’s ready.'],
+      lead: 'Your payment is confirmed and we’re getting your recharge card PIN ready. It normally arrives within minutes.',
+      next: ['We get your PIN ready.', 'We email the PIN to you and also show it on your order page.', 'If it takes longer than expected, our team finishes it by hand. You don’t need to pay again.'],
     },
     manual: {
       heading: 'We’re processing your order',

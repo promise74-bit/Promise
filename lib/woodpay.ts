@@ -1,5 +1,7 @@
 // WoodPayVTU adapter — airtime, data, cable TV and electricity are delivered through the WoodPay reseller API.
 // WOODPAY_API_KEY lives only on the server (never NEXT_PUBLIC_). Reseller prices come from WoodPay; our markup is added in /api/orders/create.
+import { pinsForEmail } from "@/lib/pin-delivery";
+import { sendOrderEmail } from "@/lib/order-emails";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { customerSafeError } from "@/lib/service-errors";
@@ -185,6 +187,11 @@ async function applyResult(admin: any, order: any, rid: string, kind: string, r:
       status: "completed", admin_note: "Delivered successfully.",
       form_data: { ...(order.form_data || {}), ...(token ? { delivery_pin: token } : {}), ...(b.units ? { delivery_units: String(b.units) } : {}), delivery_status_message: "Delivered", delivery_completed_at: new Date().toISOString() },
     }).eq("id", order.id);
+    if (!alreadyDelivered && (kind === "exam" || kind === "pin") && token) {
+      // Exam (scratch card) and recharge card PINs are bought automatically here, so the customer is emailed the PIN from this path too.
+      const pins = pinsForEmail(b, token, kind === "pin" ? clean(order.form_data?.denomination) : "");
+      if (pins.length) await sendOrderEmail(order.id, "pins", undefined, { pins, complete: true, delivered: pins.length, expected: Math.max(pins.length, Number(order.form_data?.quantity || pins.length)) });
+    }
     if (!alreadyDelivered) await notify("Order completed", "Your " + (service?.title || "service") + " order " + order.reference + " was completed successfully." + (token ? "\n\nDelivery details:\n" + token : " Open order details to view it."));
     return { status: "successful", result: b };
   }
