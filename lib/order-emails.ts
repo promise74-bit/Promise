@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getSiteUrl, sendEmail } from '@/lib/brevo';
+import { planTypeLabel } from '@/lib/data-plans';
 import {
   orderCompletedEmail, orderProcessingEmail, orderReceivedEmail, paymentConfirmedEmail, pinDeliveryEmail,
   type EmailPin, type ProcessingFlavor,
@@ -46,6 +47,8 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind, requ
     const fd = (order.form_data || {}) as Record<string, any>;
     const extras: [string, string][] = [];
     if (fd.plan_name) extras.push(['Plan', String(fd.plan_name)]);
+    if (fd.plan_type) extras.push(['Plan type', planTypeLabel(String(fd.plan_type))]);
+    if (fd.plan_validity) extras.push(['Validity', String(fd.plan_validity)]);
     if (fd.network) extras.push(['Network', String(fd.network).toUpperCase()]);
     if (fd.phone_number) extras.push(['Phone', String(fd.phone_number)]);
     if (service?.slug === 'exam-pins' && fd.exam_type) extras.push(['Exam', String(fd.exam_type).toUpperCase()]);
