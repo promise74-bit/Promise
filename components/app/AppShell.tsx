@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Facebook, Bell, Building2, ChevronDown, FileText, GraduationCap, Grid2X2, Home, LayoutGrid, Menu, MessageCircle, Phone, ReceiptText, School, Settings, User, Wallet, X, BookOpen } from 'lucide-react';
 import HelpBot from '@/components/app/HelpBot';
+import PushPrompt from '@/components/notifications/PushPrompt';
 import RemoteImg from '@/components/ui/RemoteImg';
 import { IMAGES } from '@/lib/images';
 import InstallButton from '@/components/pwa/InstallButton';
@@ -105,7 +106,7 @@ function AppShellInner({ groups, name, email, userId, balance, unread, isAdmin, 
               </div></details>
           </div>
         </header>
-        <main className="app-main mx-auto max-w-6xl px-3 pb-20 pt-5 sm:px-6 lg:pb-16">{children}</main>
+        <main className="app-main mx-auto max-w-6xl px-3 pb-20 pt-5 sm:px-6 lg:pb-16"><PushPrompt />{children}</main>
       </div>
 
       <HelpBot name={name} />

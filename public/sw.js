@@ -45,7 +45,7 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: 'Promise Computer Research', body: event.data ? event.data.text() : '' }; }
   event.waitUntil(self.registration.showNotification(data.title || 'Promise Computer Research', {
-    body: data.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: data.url || '/dashboard/notifications' }, tag: 'pcr-' + (data.title || ''),
+    body: data.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: data.url || '/dashboard/notifications' }, tag: data.tag || ('pcr-' + (data.title || '')),
   }));
 });
 
