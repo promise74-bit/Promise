@@ -1,12 +1,13 @@
 "use client";
 
+import { planTypeLabel, planTypeTone } from "@/lib/data-plans";
 import {useEffect,useState,useRef} from "react";
 import {jambFieldsFor,jambNoteFor} from "@/lib/jamb-fields";
 import {useParams,useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 
 type ServiceField={field_key:string;label:string;field_type:string;placeholder:string|null;required:boolean;options:any;sort_order:number};
-type DataPlan={id:string;networkId:number|null;network:string;name:string;price:number;validity:string};
+type DataPlan={id:string;networkId:number|null;network:string;name:string;price:number;validity:string;planType?:string};
 type UtilityProvider={id:string;name:string};
 type EpinDenomination={value:number;label:string};
 
@@ -36,7 +37,7 @@ export default function RequestService(){
  const [service,setService]=useState<any>(null),[fields,setFields]=useState<ServiceField[]>([]),[form,setForm]=useState<Record<string,string>>({});
  const [jambServices,setJambServices]=useState<any[]>([]);
  const [loading,setLoading]=useState(false),[pageLoading,setPageLoading]=useState(true),[error,setError]=useState("");
- const [dataPlans,setDataPlans]=useState<DataPlan[]>([]),[plansLoading,setPlansLoading]=useState(false),[plansError,setPlansError]=useState("");
+ const [planTypeFilter,setPlanTypeFilter]=useState("all");const [dataPlans,setDataPlans]=useState<DataPlan[]>([]),[plansLoading,setPlansLoading]=useState(false),[plansError,setPlansError]=useState("");
  const [cablePlans,setCablePlans]=useState<DataPlan[]>([]),[cableLoading,setCableLoading]=useState(false),[cableError,setCableError]=useState("");
  const [utilityProviders,setUtilityProviders]=useState<UtilityProvider[]>([]),[utilityLoading,setUtilityLoading]=useState(false),[utilityError,setUtilityError]=useState("");
  const [epinDenominations,setEpinDenominations]=useState<EpinDenomination[]>([]),[epinLoading,setEpinLoading]=useState(false),[epinError,setEpinError]=useState("");
@@ -126,8 +127,8 @@ export default function RequestService(){
  useEffect(()=>{
   if(kind!=="data"||!form.network)return;
   let cancelled=false;
-  setPlansLoading(true);setPlansError("");setDataPlans([]);
-  setForm(current=>({...current,provider_plan_id:"",provider_amount:"",plan_name:"",plan_validity:""}));
+  setPlansLoading(true);setPlansError("");setDataPlans([]);setPlanTypeFilter("all");
+  setForm(current=>({...current,provider_plan_id:"",provider_amount:"",plan_name:"",plan_validity:"",plan_type:""}));
   fetch("/api/vtu/data-plans?network="+encodeURIComponent(form.network||"mtn"),{cache:"no-store"})
    .then(async response=>{const body=await response.json();if(!response.ok)throw new Error(body.error||"Could not load data plans.");return body;})
    .then(body=>{if(!cancelled)setDataPlans(Array.isArray(body.plans)?body.plans:[]);})
@@ -313,16 +314,33 @@ export default function RequestService(){
    </div>}
    {kind==="data"&&<div className="space-y-4 rounded-2xl border border-slate-200 p-4">
     <label className="block text-sm font-bold">Network *
-     <select value={form.network||"mtn"} onChange={e=>{set("network",e.target.value);set("provider_plan_id","");set("provider_amount","");set("plan_name","");}} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3">
+     <select value={form.network||"mtn"} onChange={e=>{set("network",e.target.value);set("provider_plan_id","");set("provider_amount","");set("plan_name","");set("plan_type","");}} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3">
       <option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="glo">Glo</option><option value="9mobile">9mobile</option>
      </select>
     </label>
-    <label className="block text-sm font-bold">Data plan *
-     <select value={form.provider_plan_id||""} disabled={plansLoading||dataPlans.length===0} onChange={e=>{const plan=dataPlans.find(p=>p.id===e.target.value);set("provider_plan_id",plan?.id||"");set("provider_amount",plan?String(plan.price):"");set("plan_name",plan?.name||"");set("plan_validity",plan?.validity||"");}} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <option value="">{plansLoading?"Loading live plans…":plansError?"Service temporarily unavailable":dataPlans.length?"Choose a data plan":"No plans available"}</option>
-      {dataPlans.map(plan=><option key={plan.id} value={plan.id}>{plan.name}{plan.validity?" · "+plan.validity:""} — ₦{feeOn(Number(plan.price)).toLocaleString()}</option>)}
-     </select>
-    </label>
+    <div className="block text-sm font-bold">Data plan *
+     {(()=>{
+      const planTypes=Array.from(new Set(dataPlans.map(p=>p.planType).filter(Boolean)));
+      const visible=dataPlans.filter(p=>planTypeFilter==="all"||p.planType===planTypeFilter).sort((a,b)=>a.price-b.price);
+      const chosen=dataPlans.find(p=>p.id===form.provider_plan_id);
+      return <>
+       {planTypes.length>1&&<div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Plan type">
+        {[["all","All",dataPlans.length] as [string,string,number],...planTypes.map(t=>[t,planTypeLabel(t),dataPlans.filter(p=>p.planType===t).length] as [string,string,number])].map(([k,l,n])=><button type="button" role="tab" aria-selected={planTypeFilter===k} key={k} onClick={()=>setPlanTypeFilter(k)} className={"shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition "+(planTypeFilter===k?"border-[#0757d5] bg-[#0757d5] text-white":"border-slate-200 bg-white text-slate-600 hover:border-[#0757d5]")}>{l} <span className="opacity-70">{n}</span></button>)}
+       </div>}
+       {plansLoading?<p className="mt-2 rounded-xl bg-slate-50 p-4 text-sm font-medium text-slate-500">Loading live plans…</p>
+        :visible.length?<div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Data plans">
+         {visible.map(plan=>{const on=form.provider_plan_id===plan.id;return <button type="button" role="radio" aria-checked={on} key={plan.id} onClick={()=>{set("provider_plan_id",plan.id);set("provider_amount",String(plan.price));set("plan_name",plan.name);set("plan_validity",plan.validity||"");set("plan_type",plan.planType||"");}} className={"flex flex-col items-start rounded-2xl border p-3 text-left transition "+(on?"border-[#0757d5] bg-blue-50 ring-2 ring-[#0757d5]/30":"border-slate-200 bg-white hover:border-[#0757d5]")}>
+          <span className="text-base font-black text-slate-900">{plan.name}</span>
+          {plan.planType&&<span className={"mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold "+planTypeTone(plan.planType)}>{planTypeLabel(plan.planType)}</span>}
+          {plan.validity&&<span className="mt-1.5 text-xs font-medium text-slate-500">{plan.validity}</span>}
+          <span className="mt-2 text-sm font-black text-[#0757d5]">₦{feeOn(Number(plan.price)).toLocaleString()}</span>
+         </button>;})}
+        </div>
+        :<p role="status" className="mt-2 rounded-xl bg-slate-50 p-4 text-sm font-medium text-slate-500">{plansError?"Service temporarily unavailable":"No plans available"}</p>}
+       {chosen&&<p className="mt-2 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Selected: {String(form.network||"mtn").toUpperCase()} · {chosen.name}{chosen.planType?" · "+planTypeLabel(chosen.planType):""}{chosen.validity?" · "+chosen.validity:""} — ₦{feeOn(Number(chosen.price)).toLocaleString()}</p>}
+      </>;
+     })()}
+    </div>
     {plansError&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{SERVICE_UNAVAILABLE_MESSAGE}</p>}
     {!plansLoading&&!plansError&&dataPlans.length===0&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{SERVICE_UNAVAILABLE_MESSAGE}</p>}
    </div>}

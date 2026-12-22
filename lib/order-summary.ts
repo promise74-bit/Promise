@@ -1,3 +1,4 @@
+import { planTypeLabel } from '@/lib/data-plans';
 import { countSavedPins, parsePinText } from "@/lib/pin-delivery";
 
 type Form = Record<string, any>;
@@ -42,8 +43,8 @@ function describeOrderedRaw(slug: string, form: Form = {}, customer = false): { 
       };
     case "data-subscription":
       return {
-        headline: `${upper(form.network)} ${text(form.plan_name) || "data"} → ${text(form.phone_number || form.mobile_number || form.phone)}`,
-        details: [["Network", upper(form.network)], ["Plan", text(form.plan_name)], ...(customer && form.provider_amount ? [["Amount", paid(form.provider_amount)] as [string, string]] : []), ["Validity", text(form.plan_validity)], ["Recipient", text(form.phone_number || form.mobile_number || form.phone)], ["Service fee", NAIRA(form.service_fee)]],
+        headline: `${upper(form.network)} ${text(form.plan_name) || "data"}${text(form.plan_type) ? " " + planTypeLabel(text(form.plan_type)) : ""} → ${text(form.phone_number || form.mobile_number || form.phone)}`,
+        details: [["Network", upper(form.network)], ["Plan", text(form.plan_name)], ["Plan type", planTypeLabel(text(form.plan_type))], ...(customer && form.provider_amount ? [["Amount", paid(form.provider_amount)] as [string, string]] : []), ["Validity", text(form.plan_validity)], ["Recipient", text(form.phone_number || form.mobile_number || form.phone)], ["Service fee", NAIRA(form.service_fee)]],
       };
     case "dstv-subscription":
     case "gotv-subscription":
