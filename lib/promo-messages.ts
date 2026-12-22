@@ -31,6 +31,14 @@ export const PROMOS: PromoTemplate[] = [
   { id: 'weekend', title: 'Weekend plans? 🎉', body: '{hi}Stay online all weekend with a data top-up from your wallet.', url: '/services/data-subscription/request', when: 'weekend' },
   { id: 'payday', title: 'Payday! 💸', body: '{hi}Sort data, airtime, light and TV in one place.', url: '/dashboard/wallet', when: 'payday' },
 
+  { id: 'safe-pay', title: 'Pay with confidence 🔐', body: 'Your wallet is protected by a payment PIN that only you know.', url: '/dashboard/wallet' },
+  { id: 'one-app', title: 'Everything in one place 🧩', body: 'Data, airtime, light, TV, exam PINs and JAMB services. One wallet, one app.', url: '/services' },
+  { id: 'notify-me', title: 'Stay in the loop 🔔', body: 'Every payment and order update lands in your Notifications, so nothing slips by.', url: '/dashboard/notifications' },
+  { id: 'quick-data', title: 'Data in 3 taps 👆', body: '{hi}Choose network, pick a plan, pay from your wallet. That is it.', url: '/services/data-subscription/request' },
+  { id: 'plan-types', title: 'SME, Gifting or Social bundles? 📲', body: 'Browse data plans by type and pick the one that fits how you use data.', url: '/services/data-subscription/request' },
+  { id: 'meter', title: 'Never sit in the dark 🔦', body: 'Buy your electricity token in advance. We verify your meter before you pay.', url: '/services/electricity-bill/request' },
+  { id: 'student', title: 'Students, we got you 🎒', body: 'WAEC, NECO and NABTEB PINs and JAMB services, all from your phone.', url: '/services' },
+  { id: 'refund-promise', title: 'Covered if something fails 🛡️', body: 'If we cannot deliver an order, the money goes back to your wallet automatically.', url: '/dashboard/orders' },
   { id: 'miss-you', title: 'We miss you 👋', body: '{hi}Your wallet is ready whenever you need data, airtime or bills.', url: '/dashboard', audience: 'inactive' },
   { id: 'all-in-one', title: 'Still need to sort something? 🤔', body: 'Data, airtime, electricity, TV and exam PINs, all in one app.', url: '/services', audience: 'inactive' },
   { id: 'come-back-wallet', title: 'Your wallet is waiting 💙', body: '{hi}Fund it today and your next purchase takes seconds.', url: '/dashboard/wallet', audience: 'inactive' },
@@ -72,9 +80,22 @@ export function pickPromo(ctx: PromoContext, rand: () => number = Math.random): 
   return { ...p, text: fill(p.body, ctx.name) };
 }
 
-/** Frequency limits: at most 1 a day and 3 a week per person. */
-export function withinCaps(sent: Date[], now: Date): boolean {
-  const day = sent.filter(d => now.getTime() - d.getTime() < 24 * 3600_000).length;
-  const week = sent.filter(d => now.getTime() - d.getTime() < 7 * 24 * 3600_000).length;
-  return day < 1 && week < 3;
+export const PROMOS_PER_DAY = 3;
+
+// --- Each person's three send times for a given day -------------------------------------------------
+// Random but repeatable: the same person and day always give the same three times, so a re-run never double-sends.
+// One slot in each part of the day (morning 9:00-11:30, afternoon 13:00-15:30, evening 17:00-19:30, half-hour steps),
+// so messages are always at least 90 minutes apart and never at night.
+const hash = (str: string) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const seeded = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const PARTS: [number, number][] = [[9 * 60, 11 * 60 + 30], [13 * 60, 15 * 60 + 30], [17 * 60, 19 * 60 + 30]];
+
+/** Lagos calendar date, e.g. "2026-12-22". */
+export const lagosDate = (d: Date) => lagos(d).toISOString().slice(0, 10);
+/** Minutes after midnight (Lagos) for the person's three sends on that day. */
+export function dailySlots(userId: string, dateKey: string): number[] {
+  const rand = seeded(hash(userId + '|' + dateKey));
+  return PARTS.map(([from, to]) => from + 30 * Math.floor(rand() * ((to - from) / 30 + 1)));
 }
+/** The instant (UTC) a Lagos-day minute falls on. */
+export const slotInstant = (dateKey: string, minute: number) => new Date(Date.parse(dateKey + 'T00:00:00Z') + minute * 60_000 - 3600_000);

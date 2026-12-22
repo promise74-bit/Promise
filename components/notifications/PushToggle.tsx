@@ -47,7 +47,7 @@ export default function PushToggle() {
   if (state === 'checking') return null;
   const note = state === 'unsupported' ? (isIos ? 'On iPhone: tap Share, then "Add to Home Screen", open the app from your Home Screen, then come back here to turn on alerts.' : 'This browser does not support push notifications.')
     : state === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser settings to turn this on.'
-    : state === 'on' ? 'You will get an alert on this device for payments, wallet changes and order updates.' : 'Get an instant alert on this device for payments, wallet changes and order updates, plus the occasional useful tip.';
+    : state === 'on' ? 'You will get an alert on this device for payments, wallet changes and order updates.' : 'Get an instant alert on this device for payments, wallet changes and order updates, plus useful tips and reminders.';
   return (
     <div className="glass mt-5 rounded-2xl p-4">
       <div className="flex items-center gap-3">
@@ -59,7 +59,7 @@ export default function PushToggle() {
       {state === 'on' && promos !== null && (
         <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl bg-white/60 p-3 text-sm">
           <input type="checkbox" checked={promos} onChange={e => togglePromos(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0757d5]" />
-          <span><b>Tips &amp; offers</b><span className="block text-xs text-slate-600">The occasional useful tip about data, airtime and bills. A few a week at most, never at night. Payment and order alerts are not affected.</span></span>
+          <span><b>Tips &amp; offers</b><span className="block text-xs text-slate-600">Useful tips and reminders about data, airtime and bills, about 3 a day between 9am and 8pm. Payment and order alerts are not affected.</span></span>
         </label>
       )}
     </div>

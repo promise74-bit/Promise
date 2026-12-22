@@ -60,7 +60,7 @@ export default function PushPrompt() {
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f7bff] to-[#0757d5] text-white"><BellRing size={18} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-black">{mode === 'enable' ? 'Never miss a payment or an order update' : 'Want tips & offers too?'}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{mode === 'enable' ? 'Get instant alerts for payments, wallet changes and orders, plus the occasional useful tip. A few a week at most, never at night.' : 'We will send the occasional useful tip about data, airtime and bills. A few a week at most, never at night.'}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{mode === 'enable' ? 'Get instant alerts for payments, wallet changes and orders, plus useful tips and reminders, about 3 a day between 9am and 8pm.' : 'We will send useful tips and reminders about data, airtime and bills, about 3 a day between 9am and 8pm.'}</p>
         {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <button onClick={yes} disabled={busy} className="rounded-xl bg-[#0757d5] px-4 py-2 text-xs font-bold text-white disabled:opacity-60">{busy ? 'One moment…' : mode === 'enable' ? 'Turn on alerts' : 'Yes, send them'}</button>

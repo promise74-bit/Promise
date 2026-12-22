@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   if (error) { console.error('[push] subscribe failed', error.message); return NextResponse.json({ error: 'Could not enable notifications.' }, { status: 500 }); }
   // A short hello on this device confirms it works. Only for brand-new devices.
   if (!existing) {
-    await sendPushToUser(admin, user.id, { title: 'Alerts are on 🎉', body: 'We will tell you about payments and orders' + (body.promos ? ', plus the odd useful tip.' : '.'), url: '/dashboard/notifications', tag: 'pcr-welcome' }, { endpoint, ttl: 600 }).catch(() => 0);
+    await sendPushToUser(admin, user.id, { title: 'Alerts are on 🎉', body: 'We will tell you about payments and orders' + (body.promos ? ', plus useful tips and reminders.' : '.'), url: '/dashboard/notifications', tag: 'pcr-welcome' }, { endpoint, ttl: 600 }).catch(() => 0);
   }
   return NextResponse.json({ ok: true });
 }
