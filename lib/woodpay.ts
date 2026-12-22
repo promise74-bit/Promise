@@ -1,6 +1,7 @@
 // WoodPayVTU adapter — airtime, data, cable TV and electricity are delivered through the WoodPay reseller API.
 // WOODPAY_API_KEY lives only on the server (never NEXT_PUBLIC_). Reseller prices come from WoodPay; our markup is added in /api/orders/create.
 import { pinsForEmail } from "@/lib/pin-delivery";
+import { inferPlanType } from "@/lib/data-plans";
 import { sendOrderEmail } from "@/lib/order-emails";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -43,7 +44,7 @@ export async function getWoodpayDataPlans(network: string): Promise<WoodpayDataP
   const n = clean(network).toLowerCase();
   if (!NET_LABEL[n]) throw new Error("Choose a supported network: MTN, Airtel, Glo or 9mobile.");
   const body = await catalogue("plans", { network: n });
-  const all: WoodpayDataPlan[] = (body.plans || []).map((p: any) => ({ id: clean(p.plan_id), networkId: n, network: NET_LABEL[n], name: clean(p.size), price: Number(p.price), validity: clean(p.validity), planType: clean(p.type) }))
+  const all: WoodpayDataPlan[] = (body.plans || []).map((p: any) => ({ id: clean(p.plan_id), networkId: n, network: NET_LABEL[n], name: clean(p.size), price: Number(p.price), validity: clean(p.validity), planType: clean(p.type) || inferPlanType(clean(p.size), clean(p.validity)) }))
     .filter((p: WoodpayDataPlan) => p.id && p.name && Number.isFinite(p.price) && p.price > 0);
   // WoodPay's catalogue still lists plans its upstream has switched off. Hide plans (or whole plan types) that
   // WoodPay rejected as "not available" / "disabled" in the last few hours so customers are not charged and refunded.

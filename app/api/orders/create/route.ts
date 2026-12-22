@@ -1,3 +1,4 @@
+import { prettyValidity } from "@/lib/data-plans";
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin";
@@ -70,7 +71,7 @@ export async function POST(request:Request){
    if(!selected)return NextResponse.json({error:"That data plan is no longer available. Refresh the list and choose another."},{status:409});
    const fee=feeFor(rules.data,selected.price);
    finalAmount=selected.price+fee;
-   verifiedFormData={...verifiedFormData,network,network_id:String(selected.networkId??""),provider_plan_id:selected.id,plan_name:selected.name,provider_amount:String(selected.price),plan_validity:selected.validity,plan_type:selected.planType||"",service_fee:String(fee),service_fee_rate:ruleLabel(rules.data)};
+   verifiedFormData={...verifiedFormData,network,network_id:String(selected.networkId??""),provider_plan_id:selected.id,plan_name:selected.name,provider_amount:String(selected.price),plan_validity:prettyValidity(selected.validity),plan_type:selected.planType||"",service_fee:String(fee),service_fee_rate:ruleLabel(rules.data)};
   }
 
   if(["dstv-subscription","gotv-subscription","startimes-subscription"].includes(slug)){
