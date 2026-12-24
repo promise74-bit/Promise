@@ -64,7 +64,7 @@ export async function runPromoCycle(admin: any, run: PromoRun = {}) {
 
   for (const batch of chunk(todo, 8)) {
     await Promise.all(batch.map(async t => {
-      const n = await send(admin, t.userId, t.payload, { promoOnly: true, ttl: 6 * 3600, urgency: 'low' }).catch(() => 0);
+      const n = await send(admin, t.userId, t.payload, { promoOnly: true, ttl: 6 * 3600, urgency: 'low', kind: 'promo', note: t.template }).catch(() => 0);
       if (n > 0) { out.sent++; await admin.from('promo_push_log').insert({ user_id: t.userId, template_id: t.template }); }
     }));
   }

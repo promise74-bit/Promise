@@ -2,6 +2,8 @@
 // The API key is read from the BREVO_API_KEY environment variable. Do NOT hardcode it in
 // source: this repository is public, and Brevo auto-revokes API keys that appear on GitHub.
 
+import { logMessage } from '@/lib/message-log';
+
 // Sender identity comes only from environment variables (nothing personal is stored in the code).
 function getSender() {
   const email = process.env.BREVO_SENDER_EMAIL?.trim();
@@ -16,9 +18,26 @@ export function getSiteUrl(request?: Request) {
   return 'https://promisecomputerresearch.com.ng';
 }
 
-export async function sendEmail(opts: { to: string; toName?: string; subject: string; html: string }) {
+/** Plain-text version of an HTML email. Mail with a real text part is treated as less spammy by inbox providers. */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href, t) => { const label = t.replace(/<[^>]+>/g, '').trim(); return label && !/^https?:/i.test(label) && !href.startsWith('mailto:') ? `${label} (${href})` : label || href; })
+    .replace(/<br\s*\/?>|<\/(p|div|tr|h[1-6]|li|table)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, "'")
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export type SendEmailOptions = {
+  to: string; toName?: string; subject: string; html: string;
+  text?: string; headers?: Record<string, string>; replyTo?: string; tags?: string[];
+  kind?: string; userId?: string | null; logDetail?: string; // for the admin log
+};
+
+export async function sendEmail(opts: SendEmailOptions) {
   const apiKey = process.env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error('BREVO_API_KEY is not set.');
+  if (!apiKey) { await logMessage({ channel: 'email', kind: opts.kind || 'order', user_id: opts.userId, recipient: opts.to, title: opts.subject, status: 'failed', detail: 'BREVO_API_KEY is not set' }); throw new Error('BREVO_API_KEY is not set.'); }
 
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
@@ -28,14 +47,21 @@ export async function sendEmail(opts: { to: string; toName?: string; subject: st
       to: [{ email: opts.to, ...(opts.toName ? { name: opts.toName } : {}) }],
       subject: opts.subject,
       htmlContent: opts.html,
+      textContent: opts.text || htmlToText(opts.html),
+      ...(opts.replyTo ? { replyTo: { email: opts.replyTo } } : {}),
+      ...(opts.headers ? { headers: opts.headers } : {}),
+      ...(opts.tags?.length ? { tags: opts.tags } : {}),
     }),
     cache: 'no-store',
   });
 
+  const base = { channel: 'email' as const, kind: opts.kind || 'order', user_id: opts.userId, recipient: opts.to, title: opts.subject };
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
+    await logMessage({ ...base, status: 'failed', detail: `${opts.logDetail ? opts.logDetail + ' · ' : ''}HTTP ${res.status}: ${detail.slice(0, 250)}` });
     throw new Error(`Brevo send failed (${res.status}): ${detail.slice(0, 300)}`);
   }
+  await logMessage({ ...base, status: 'sent', detail: opts.logDetail });
   return res.json().catch(() => ({}));
 }
 
@@ -60,5 +86,6 @@ export async function sendBulkEmail(opts: { subject: string; html: string; recip
     if (res.ok) sent += chunk.length;
     else failures.push(`HTTP ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
   }
+  await logMessage({ channel: 'email', kind: 'broadcast', recipient: `${sent} of ${opts.recipients.length} recipients`, title: opts.subject, status: sent ? 'sent' : 'failed', detail: failures.join(' | ') || null });
   return { sent, failures };
 }

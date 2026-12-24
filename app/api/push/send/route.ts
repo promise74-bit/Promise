@@ -17,6 +17,6 @@ export async function POST(request: Request) {
   const title = String(r.title || 'Promise Computer Research').slice(0, 80);
   const message = String(r.message || '').replace(/\s+/g, ' ').slice(0, 160);
   const url = /wallet|refund|funded|credited|debited/i.test(title) ? '/dashboard/wallet#history' : '/dashboard/notifications';
-  const sent = await sendPushToUser(createAdminClient(), userId, { title, body: message, url });
+  const sent = await sendPushToUser(createAdminClient(), userId, { title, body: message, url }, { kind: 'alert', note: 'via trigger', log: 'always' });
   return NextResponse.json({ ok: true, sent });
 }

@@ -75,7 +75,7 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind, requ
         pins: opts.pins, complete: opts.complete !== false, delivered: opts.delivered ?? opts.pins.length, expected: opts.expected ?? opts.pins.length,
       });
     }
-    await sendEmail({ to, toName: profile?.full_name || undefined, ...mail });
+    await sendEmail({ to, toName: profile?.full_name || undefined, ...mail, kind: 'order-' + kind, userId: order.customer_id });
     return true;
   } catch (error) {
     console.error('Order email failed:', error instanceof Error ? error.message : error);

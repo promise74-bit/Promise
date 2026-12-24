@@ -2,7 +2,7 @@
 //  - only say things that are true today (no invented discounts, prices, countdowns or "limited time")
 //  - short, friendly, one clear action; the link goes straight to that action
 //  - {hi} becomes "Hi Ada! " (or nothing when we do not know the name)
-export type PromoWhen = 'any' | 'morning' | 'evening' | 'weekend' | 'payday';
+export type PromoWhen = 'any' | 'morning' | 'evening' | 'weekend' | 'payday' | 'festive' | 'monday' | 'friday';
 export type PromoAudience = 'all' | 'inactive';
 export type PromoTemplate = { id: string; title: string; body: string; url: string; when?: PromoWhen; audience?: PromoAudience };
 
@@ -39,6 +39,20 @@ export const PROMOS: PromoTemplate[] = [
   { id: 'meter', title: 'Never sit in the dark 🔦', body: 'Buy your electricity token in advance. We verify your meter before you pay.', url: '/services/electricity-bill/request' },
   { id: 'student', title: 'Students, we got you 🎒', body: 'WAEC, NECO and NABTEB PINs and JAMB services, all from your phone.', url: '/services' },
   { id: 'refund-promise', title: 'Covered if something fails 🛡️', body: 'If we cannot deliver an order, the money goes back to your wallet automatically.', url: '/dashboard/orders' },
+  { id: 'receipts-pdf', title: 'Keep your records tidy 🗂️', body: 'Every successful payment has a receipt you can save as a PDF from Wallet.', url: '/dashboard/wallet#history' },
+  { id: 'two-networks', title: 'Two SIMs? 📱', body: '{hi}Top up either line from the same wallet. Just pick the network and number.', url: '/services/airtime-recharge/request' },
+  { id: 'gift-data', title: 'Send data to someone you love 💙', body: 'Buy data or airtime for family and friends. Enter their number and pay from your wallet.', url: '/services/data-subscription/request' },
+  { id: 'notif-center', title: 'All your updates in one place 📬', body: 'Payments, wallet credits and order updates are saved in Notifications.', url: '/dashboard/notifications' },
+  { id: 'exam-prep', title: 'Writing an exam soon? ✏️', body: 'Get your WAEC, NECO or NABTEB PIN early so you are ready on the day.', url: '/services/exam-pins/request' },
+  { id: 'jamb-track', title: 'Track your JAMB request 🔎', body: 'Open My Orders to see where your JAMB request stands. We also email you when it is done.', url: '/dashboard/orders' },
+  { id: 'verify-meter', title: 'Meter checked before you pay ✅', body: 'Enter your meter number and we verify it first, so your token goes to the right place.', url: '/services/electricity-bill/request' },
+  { id: 'smartcard-check', title: 'Smartcard verified first 📺', body: 'We check your DStv, GOtv or StarTimes number before you pay.', url: '/services/gotv-subscription/request' },
+  { id: 'monday-start', title: 'Start the week right 🚀', body: '{hi}Sort data, airtime and bills now so the week runs smoothly.', url: '/dashboard', when: 'monday' },
+  { id: 'friday-ready', title: 'Friday is here 🙌', body: '{hi}Top up data before the weekend so you are not caught offline.', url: '/services/data-subscription/request', when: 'friday' },
+  { id: 'festive-data', title: 'Festive season 🎄', body: '{hi}Stay connected with family this season. Top up data from your wallet in seconds.', url: '/services/data-subscription/request', when: 'festive' },
+  { id: 'festive-light', title: 'Keep the lights on 💡', body: 'Buy your electricity token ahead of the holidays. We verify your meter before you pay.', url: '/services/electricity-bill/request', when: 'festive' },
+  { id: 'festive-tv', title: 'Holiday viewing 📺', body: 'Renew DStv, GOtv or StarTimes so you do not miss a thing this season.', url: '/services/dstv-subscription/request', when: 'festive' },
+  { id: 'festive-gift', title: 'Remember someone today 🎁', body: 'Send airtime or data to a loved one. It takes a minute and you pay from your wallet.', url: '/services/airtime-recharge/request', when: 'festive' },
   { id: 'miss-you', title: 'We miss you 👋', body: '{hi}Your wallet is ready whenever you need data, airtime or bills.', url: '/dashboard', audience: 'inactive' },
   { id: 'all-in-one', title: 'Still need to sort something? 🤔', body: 'Data, airtime, electricity, TV and exam PINs, all in one app.', url: '/services', audience: 'inactive' },
   { id: 'come-back-wallet', title: 'Your wallet is waiting 💙', body: '{hi}Fund it today and your next purchase takes seconds.', url: '/dashboard/wallet', audience: 'inactive' },
@@ -57,6 +71,10 @@ function activeWhens(now: Date): PromoWhen[] {
   if (h >= 17 && h < 20) out.push('evening');
   if (dow === 0 || dow === 6) out.push('weekend');
   if (day >= 25 || day <= 3) out.push('payday');
+  if (dow === 1) out.push('monday');
+  if (dow === 5) out.push('friday');
+  const mo = l.getUTCMonth() + 1;
+  if ((mo === 12 && day >= 15) || (mo === 1 && day <= 3)) out.push('festive');
   return out;
 }
 
