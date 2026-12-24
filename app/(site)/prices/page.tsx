@@ -6,6 +6,7 @@ import { getPublishedUpdates } from '@/lib/updates';
 import PriceCard from '@/components/public/PriceCard';
 import Claims from '@/components/public/Claims';
 import UpdatesList from '@/components/UpdatesList';
+import { getSiteUrl } from '@/lib/brevo';
 
 export const metadata: Metadata = { title: 'Services & Prices', description: 'See what you pay for airtime, data, exam PINs, JAMB services and more before you sign up.' };
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,7 @@ export default async function Prices() {
         </div>
       </section>
 
-      {updates.length > 0 && <section className="mx-auto max-w-5xl px-4 pt-8"><div className="mb-3 flex items-end justify-between"><h2 className="text-lg font-black text-[#0b1730]">Latest updates</h2><Link href="/updates" className="text-sm font-bold text-[#0757d5]">See all →</Link></div><UpdatesList rows={updates} /></section>}
+      {updates.length > 0 && <section className="mx-auto max-w-5xl px-4 pt-8"><div className="mb-3 flex items-end justify-between"><h2 className="text-lg font-black text-[#0b1730]">Latest updates</h2><Link href="/updates" className="text-sm font-bold text-[#0757d5]">See all →</Link></div><UpdatesList rows={updates} siteUrl={getSiteUrl()} /></section>}
 
       {tabs.length > 1 && <nav aria-label="Jump to" className="sticky top-16 z-30 border-b border-slate-100 bg-white/90 backdrop-blur"><div className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 py-2.5">{tabs.map(([id, label]) => <a key={id} href={'#' + id} className="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:border-[#0757d5] hover:text-[#0757d5]">{label}</a>)}</div></nav>}
 

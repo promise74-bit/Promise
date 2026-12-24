@@ -12,6 +12,7 @@ import { getPublishedUpdates } from '@/lib/updates';
 import PriceCard from '@/components/public/PriceCard';
 import Claims from '@/components/public/Claims';
 import UpdatesList from '@/components/UpdatesList';
+import { getSiteUrl } from '@/lib/brevo';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,7 +66,7 @@ export default async function Landing() {
         </div>
         <p className="mt-2 text-[10px] text-slate-400">Photos from Unsplash</p>
       </div>
-          {updates.length > 0 && <section className="relative mx-auto max-w-3xl px-4 pb-6"><div className="mb-3 flex items-end justify-between"><h2 className="text-lg font-black text-[#0b1730]">Latest updates</h2><Link href="/updates" className="text-sm font-bold text-[#0757d5]">See all →</Link></div><UpdatesList rows={updates} /></section>}
+          {updates.length > 0 && <section className="relative mx-auto max-w-3xl px-4 pb-6"><div className="mb-3 flex items-end justify-between"><h2 className="text-lg font-black text-[#0b1730]">Latest updates</h2><Link href="/updates" className="text-sm font-bold text-[#0757d5]">See all →</Link></div><UpdatesList rows={updates} siteUrl={getSiteUrl()} /></section>}
       {featured.length > 0 && <section className="relative mx-auto max-w-5xl px-4 py-8"><div className="flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-widest text-[#0757d5]">Our services</p><h2 className="text-2xl font-black text-[#0b1730]">Popular services &amp; prices</h2></div><Link href="/prices" className="text-sm font-bold text-[#0757d5]">See all prices →</Link></div><div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{featured.map(i => <PriceCard key={i.key} item={i} />)}</div></section>}
       <div className="relative"><Claims /></div>
     </main>

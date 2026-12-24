@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendPushToUser } from '@/lib/push';
 import { UPDATE_CATEGORIES, safeLink } from '@/lib/updates';
+import { IMAGE_BUCKET, MAX_IMAGES, isOwnImage, objectPaths } from '@/lib/update-images';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -23,7 +24,10 @@ function clean(body: any) {
   if (!(category in UPDATE_CATEGORIES)) return { error: 'Choose a category.' };
   const raw = String(body.link_url ?? '').trim(), link = safeLink(raw);
   if (raw && !link) return { error: 'The link must start with https:// or be a page on this site, like /services.' };
-  return { value: { title, body: text, category, link_url: link, pinned: !!body.pinned, published: body.published !== false } };
+  const list: unknown[] = Array.isArray(body.images) ? body.images : [];
+  if (list.length > MAX_IMAGES) return { error: `You can add up to ${MAX_IMAGES} photos.` };
+  if (!list.every(isOwnImage)) return { error: 'One of the photos is not valid. Remove it and upload it again.' };
+  return { value: { title, body: text, category, link_url: link, pinned: !!body.pinned, published: body.published !== false, images: Array.from(new Set(list as string[])) } };
 }
 
 // Push the new update to every customer who has alerts on (capped per request; the update itself is always saved).
@@ -43,10 +47,14 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({})), c = clean(body);
   if ('error' in c) return NextResponse.json({ error: c.error }, { status: 400 });
   const admin = createAdminClient();
-  const { data, error } = await admin.from('updates').insert({ ...c.value, created_by: me }).select('id').single();
-  if (error) return NextResponse.json({ error: /relation .* does not exist|updates/.test(error.message) ? 'The updates table does not exist yet. Run supabase/migrations/20261224100000_updates.sql in the Supabase SQL Editor.' : 'Could not save the update.' }, { status: 500 });
+  let { data, error } = await admin.from('updates').insert({ ...c.value, created_by: me }).select('id').single();
+  if (error && /images/i.test(error.message)) { // the images column does not exist yet
+    if (c.value.images.length) return NextResponse.json({ error: 'Photos need one more database step. Run supabase/migrations/20261225100000_update_images.sql in the Supabase SQL Editor, then try again.' }, { status: 500 });
+    const { images: _drop, ...plain } = c.value; ({ data, error } = await admin.from('updates').insert({ ...plain, created_by: me }).select('id').single());
+  }
+  if (error || !data) return NextResponse.json({ error: /relation .* does not exist|updates/.test(error?.message ?? '') ? 'The updates table does not exist yet. Run supabase/migrations/20261224100000_updates.sql in the Supabase SQL Editor.' : 'Could not save the update.' }, { status: 500 });
   const pushed = body.notify && c.value.published ? await notifyEveryone(admin, c.value.title, c.value.body) : null;
-  return NextResponse.json({ ok: true, id: data.id, pushed });
+  return NextResponse.json({ ok: true, id: data!.id, pushed });
 }
 
 export async function PATCH(request: Request) {
@@ -61,7 +69,11 @@ export async function PATCH(request: Request) {
     return error ? NextResponse.json({ error: 'Could not save.' }, { status: 500 }) : NextResponse.json({ ok: true });
   }
   const c = clean(body); if ('error' in c) return NextResponse.json({ error: c.error }, { status: 400 });
-  const { error } = await admin.from('updates').update({ ...c.value, updated_at: new Date().toISOString() }).eq('id', id);
+  let { error } = await admin.from('updates').update({ ...c.value, updated_at: new Date().toISOString() }).eq('id', id);
+  if (error && /images/i.test(error.message)) {
+    if (c.value.images.length) return NextResponse.json({ error: 'Photos need one more database step. Run supabase/migrations/20261225100000_update_images.sql in the Supabase SQL Editor, then try again.' }, { status: 500 });
+    const { images: _drop, ...plain } = c.value; ({ error } = await admin.from('updates').update({ ...plain, updated_at: new Date().toISOString() }).eq('id', id));
+  }
   return error ? NextResponse.json({ error: 'Could not save the update.' }, { status: 500 }) : NextResponse.json({ ok: true });
 }
 
@@ -69,6 +81,9 @@ export async function DELETE(request: Request) {
   const me = await requireAdmin(); if (!me) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 });
   const id = String((await request.json().catch(() => ({}))).id || '');
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Unknown update.' }, { status: 400 });
-  const { error } = await createAdminClient().from('updates').delete().eq('id', id);
+  const admin = createAdminClient();
+  const { data: old } = await admin.from('updates').select('images').eq('id', id).maybeSingle();
+  const { error } = await admin.from('updates').delete().eq('id', id);
+  if (!error && Array.isArray(old?.images) && old.images.length) await admin.storage.from(IMAGE_BUCKET).remove(old.images.filter(isOwnImage).flatMap(objectPaths)).catch(() => null); // tidy up the files
   return error ? NextResponse.json({ error: 'Could not delete.' }, { status: 500 }) : NextResponse.json({ ok: true });
 }
