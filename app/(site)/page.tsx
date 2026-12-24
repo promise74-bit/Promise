@@ -6,6 +6,12 @@ import { createClient } from '@/lib/supabase/server';
 import FeedbackBox from '@/components/FeedbackBox';
 import RemoteImg from '@/components/ui/RemoteImg';
 import { IMAGES } from '@/lib/images';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getPublicCatalogue } from '@/lib/public-catalogue';
+import { getPublishedUpdates } from '@/lib/updates';
+import PriceCard from '@/components/public/PriceCard';
+import Claims from '@/components/public/Claims';
+import UpdatesList from '@/components/UpdatesList';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,11 +21,13 @@ const perks = [
   [Zap, 'Electricity'], [GraduationCap, 'Exam & JAMB'], [ShieldCheck, 'PIN-secured wallet'],
 ] as const;
 
-// The only public page: nothing is shown until the visitor signs in.
+// Public home page. Visitors can see prices, claims and the latest news before they sign in.
 export default async function Landing() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (user) redirect('/dashboard');
+  const [cat, updates] = await Promise.all([getPublicCatalogue().catch(() => null), getPublishedUpdates(createAdminClient(), 3)]);
+  const featured = (cat?.groups ?? []).filter(g => ['exams', 'jamb', 'topups'].includes(g.id)).flatMap(g => g.items.slice(0, g.id === 'jamb' ? 3 : 3)).slice(0, 6);
   return (
     <main className="relative overflow-hidden bg-gradient-to-b from-[#eaf2ff] via-white to-white">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true"><RemoteImg src={IMAGES.hero} className="h-full w-full object-cover opacity-25" /><div className="absolute inset-0 bg-gradient-to-b from-[#eaf2ff]/70 via-white/75 to-white" /></div>
@@ -57,6 +65,9 @@ export default async function Landing() {
         </div>
         <p className="mt-2 text-[10px] text-slate-400">Photos from Unsplash</p>
       </div>
+          {updates.length > 0 && <section className="relative mx-auto max-w-3xl px-4 pb-6"><div className="mb-3 flex items-end justify-between"><h2 className="text-lg font-black text-[#0b1730]">Latest updates</h2><Link href="/updates" className="text-sm font-bold text-[#0757d5]">See all →</Link></div><UpdatesList rows={updates} /></section>}
+      {featured.length > 0 && <section className="relative mx-auto max-w-5xl px-4 py-8"><div className="flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-widest text-[#0757d5]">Our services</p><h2 className="text-2xl font-black text-[#0b1730]">Popular services &amp; prices</h2></div><Link href="/prices" className="text-sm font-bold text-[#0757d5]">See all prices →</Link></div><div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{featured.map(i => <PriceCard key={i.key} item={i} />)}</div></section>}
+      <div className="relative"><Claims /></div>
     </main>
   );
 }
