@@ -30,7 +30,7 @@ export default function ServiceHub({ groups }: { groups: HubGroup[] }) {
         </div>
       </div>
 
-      {shown.length === 0 && <p className="glass mt-6 rounded-2xl border-dashed p-8 text-center text-sm text-slate-500">No service matches “{q}”. Try a different word or contact us on WhatsApp.</p>}
+      {shown.length === 0 && <p className="glass-lite mt-6 rounded-2xl border-dashed p-8 text-center text-sm text-slate-500">No service matches “{q}”. Try a different word or contact us on WhatsApp.</p>}
 
       <div className="mt-6 space-y-8">
         {shown.map(g => {
@@ -48,7 +48,7 @@ export default function ServiceHub({ groups }: { groups: HubGroup[] }) {
               {g.layout === 'grid' ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {g.items.map(i => (
-                    <Link key={i.href} href={i.href} className="group flex flex-col items-center glass rounded-2xl p-4 text-center transition hover:-translate-y-0.5 hover:bg-white/80">
+                    <Link key={i.href} href={i.href} className="group flex flex-col items-center glass-lite rounded-2xl p-4 text-center transition hover:-translate-y-0.5 hover:bg-white/80">
                       <span className="grid h-12 w-12 place-items-center rounded-full bg-[#f0f6ff] text-2xl">{i.icon}</span>
                       <span className="mt-2 text-sm font-bold text-slate-800">{i.label}</span>
                       <span className="mt-1 text-[11px] font-semibold text-[#0757d5]">{i.price}</span>
@@ -56,7 +56,7 @@ export default function ServiceHub({ groups }: { groups: HubGroup[] }) {
                   ))}
                 </div>
               ) : (
-                <div className="glass divide-y divide-white/70 overflow-hidden rounded-2xl">
+                <div className="glass-lite divide-y divide-white/70 overflow-hidden rounded-2xl">
                   {g.items.map(i => (
                     <Link key={i.href} href={i.href} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-white/60">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f0f6ff] text-lg">{i.icon}</span>

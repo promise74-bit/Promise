@@ -25,6 +25,7 @@ a { text-decoration:none; }
 
 /* ===== Glass design system ===== */
 .glass { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 8px 32px rgba(8,53,120,.10), inset 0 1px 0 rgba(255,255,255,.8); }
+.glass-lite { background: rgba(255,255,255,.78); border: 1px solid rgba(255,255,255,.85); box-shadow: 0 6px 22px rgba(8,53,120,.09), inset 0 1px 0 rgba(255,255,255,.9); }
 .glass-strong { background: rgba(255,255,255,.74); -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 12px 40px rgba(8,53,120,.14), inset 0 1px 0 rgba(255,255,255,.9); }
 .glass-dark { background: rgba(11,23,48,.55); color:#fff; -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,.18); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: rgba(255,255,255,.9); } .glass-strong { background: rgba(255,255,255,.96); } .glass-dark { background: rgba(11,23,48,.9); } }
@@ -35,7 +36,7 @@ a { text-decoration:none; }
 .app-backdrop::before, .app-backdrop::after { content: ""; position: absolute; border-radius: 999px; filter: blur(70px); }
 .app-backdrop::before { width: 420px; height: 420px; right: -120px; top: -100px; background: rgba(7,87,213,.28); }
 .app-backdrop::after { width: 380px; height: 380px; left: 10%; bottom: -140px; background: rgba(56,189,248,.28); }
-.app-main .bg-white:not(input):not(select):not(textarea):not(button):not(summary) { background-color: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); border-color: rgba(255,255,255,.75); }
+.app-main .bg-white:not(input):not(select):not(textarea):not(button):not(summary) { background-color: rgba(255,255,255,.82); border-color: rgba(255,255,255,.75); }
 .app-main .bg-slate-50:not(input):not(select):not(textarea) { background-color: rgba(255,255,255,.42); }
 input.bg-white, select.bg-white, textarea.bg-white { background-color: rgba(255,255,255,.85); }
 

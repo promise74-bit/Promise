@@ -49,7 +49,7 @@ export default function PushToggle() {
     : state === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser settings to turn this on.'
     : state === 'on' ? 'You will get an alert on this device for payments, wallet changes and order updates.' : 'Get an instant alert on this device for payments, wallet changes and order updates, plus useful tips and reminders.';
   return (
-    <div className="glass mt-5 rounded-2xl p-4">
+    <div className="glass-lite mt-5 rounded-2xl p-4">
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0757d5] text-white"><BellRing size={18} /></span>
         <div className="min-w-0 flex-1"><p className="text-sm font-black">{state === 'on' ? 'Push alerts are on' : 'Turn on push alerts'}</p><p className="text-xs text-slate-600">{note}</p>{error && <p className="mt-1 text-xs text-red-600">{error}</p>}</div>

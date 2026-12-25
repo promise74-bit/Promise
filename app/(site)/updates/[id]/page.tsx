@@ -34,7 +34,7 @@ export default async function Post({ params }: Props) {
           </div>)}
         <p className="mt-5 whitespace-pre-wrap text-base leading-relaxed text-slate-800"><Text text={u.body} /></p>
         {link && (link.startsWith('/') ? <Link href={link} className="mt-5 inline-block rounded-xl bg-[#0757d5] px-5 py-2.5 text-sm font-bold text-white">Open →</Link> : <a href={link} target="_blank" rel="noreferrer noopener" className="mt-5 inline-block rounded-xl bg-[#0757d5] px-5 py-2.5 text-sm font-bold text-white">Read more →</a>)}
-        <div className="glass mt-8 rounded-2xl p-4"><p className="mb-2 text-sm font-black text-[#0b1730]">Share this post</p><ShareButtons url={url} title={u.title} /></div>
+        <div className="glass-lite mt-8 rounded-2xl p-4"><p className="mb-2 text-sm font-black text-[#0b1730]">Share this post</p><ShareButtons url={url} title={u.title} /></div>
       </article>
       <p className="mt-8 text-center text-sm text-slate-500"><Link href="/prices" className="font-bold text-[#0757d5]">See services &amp; prices</Link> · <Link href="/login" className="font-bold text-[#0757d5]">Log in</Link></p>
     </main>

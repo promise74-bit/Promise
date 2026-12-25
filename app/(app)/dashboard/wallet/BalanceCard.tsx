@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ChevronRight, Eye, EyeOff, Plus } from 'lucide-react';
 import { useFundSheet } from '@/components/wallet/FundSheet';
 
-// WoodPay-style balance card: dark glass, glow, show/hide eye, "Fund wallet" strip.
+// WoodPay-style balance card: dark glass-lite, glow, show/hide eye, "Fund wallet" strip.
 export default function BalanceCard({ balance }: { balance: number; fundHref?: string }) {
   const { open } = useFundSheet(); const [hidden, setHidden] = useState(false);
   useEffect(() => { try { setHidden(localStorage.getItem('pcr_bal_hidden') === '1'); } catch { /* ignore */ } }, []);

@@ -12,13 +12,13 @@ export function Text({ text }: { text: string }) {
 }
 
 export default function UpdatesList({ rows, siteUrl = 'https://promisecomputerresearch.com.ng', empty = 'No updates yet. Check back soon.' }: { rows: UpdateRow[]; siteUrl?: string; empty?: string }) {
-  if (!rows.length) return <p className="glass rounded-2xl p-8 text-center text-sm text-slate-500">{empty}</p>;
+  if (!rows.length) return <p className="glass-lite rounded-2xl p-8 text-center text-sm text-slate-500">{empty}</p>;
   return (
     <ul className="space-y-3">
       {rows.map(u => {
         const link = safeLink(u.link_url), post = `/updates/${u.id}`;
         return (
-          <li key={u.id} className="glass overflow-hidden rounded-2xl">
+          <li key={u.id} className="glass-lite overflow-hidden rounded-2xl">
             {u.images[0] && <Link href={post} aria-label={u.title}><img src={u.images[0]} alt="" loading="lazy" decoding="async" className="aspect-[16/9] w-full bg-slate-100 object-cover" /></Link>}
             <div className="p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-2 text-xs">

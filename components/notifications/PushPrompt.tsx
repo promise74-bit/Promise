@@ -53,10 +53,10 @@ export default function PushPrompt() {
     setMode('none');
   }
 
-  if (done) return <p role="status" className="glass mb-4 rounded-2xl px-4 py-3 text-sm font-semibold text-emerald-700">{done}</p>;
+  if (done) return <p role="status" className="glass-lite mb-4 rounded-2xl px-4 py-3 text-sm font-semibold text-emerald-700">{done}</p>;
   if (mode === 'none') return null;
   return (
-    <div role="region" aria-label="Notification settings" className="glass bot-msg relative mb-4 flex items-start gap-3 rounded-2xl p-4">
+    <div role="region" aria-label="Notification settings" className="glass-lite bot-msg relative mb-4 flex items-start gap-3 rounded-2xl p-4">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f7bff] to-[#0757d5] text-white"><BellRing size={18} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-black">{mode === 'enable' ? 'Never miss a payment or an order update' : 'Want tips & offers too?'}</p>

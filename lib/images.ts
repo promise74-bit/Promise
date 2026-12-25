@@ -6,6 +6,7 @@ const u = (id: string, w = 1400) => `https://images.unsplash.com/${id}?auto=form
 export const IMAGES = {
   backdrop: u('photo-1451187580459-43490279c0fa', 1600),
   hero: u('photo-1556742049-0cfed4f6a45d', 1600),
+  heroSm: u('photo-1556742049-0cfed4f6a45d', 900),
   support: u('photo-1522202176988-66273c2fd55f', 900),
   phone: u('photo-1511707171634-5f897ff02aa9', 800),
   students: u('photo-1523240795612-9a054b0db644', 800),
